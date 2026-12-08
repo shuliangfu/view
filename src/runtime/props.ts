@@ -434,7 +434,11 @@ export function setProperty(el: any, name: string, value: any) {
   }
 
   // 5. 普通属性
-  if (name in el && !isSVG) {
+  // `form`：表单关联元素（button/input/select/textarea/label/output/fieldset/object）上
+  // IDL `form` 是只读 getter（返回所属 <form>），直接赋值会抛
+  // "Cannot set property form ... which has only a getter"。HTML 的 `form` 内容属性
+  // 一律走下方 attribute 分支（setAttribute / removeAttribute）。
+  if (name in el && !isSVG && name !== "form") {
     if (name === "value") {
       setControlledValue(el, value);
       return;

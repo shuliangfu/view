@@ -324,4 +324,38 @@ describe("runtime/props", () => {
     setProperty(obj, "data", "https://example.com/file.svg");
     expect(obj.getAttribute("data")).toBe("https://example.com/file.svg");
   });
+
+  it("form 属性：表单关联元素写入 form 内容属性，不抛只读 getter 错误", () => {
+    for (
+      const tag of [
+        "button",
+        "input",
+        "select",
+        "textarea",
+        "label",
+        "output",
+        "fieldset",
+        "object",
+      ]
+    ) {
+      const el = document.createElement(tag);
+      setProperty(el, "form", "add-runner-form");
+      expect(el.getAttribute("form")).toBe("add-runner-form");
+      setProperty(el, "form", "other-form");
+      expect(el.getAttribute("form")).toBe("other-form");
+      setProperty(el, "form", null);
+      expect(el.hasAttribute("form")).toBe(false);
+    }
+  });
+
+  it("form 属性：响应式函数值更新也写入 attribute", async () => {
+    const btn = document.createElement("button");
+    const [formId, setFormId] = createSignal("f1");
+    setProperty(btn, "form", () => formId());
+    await Promise.resolve();
+    expect(btn.getAttribute("form")).toBe("f1");
+    setFormId("f2");
+    await Promise.resolve();
+    expect(btn.getAttribute("form")).toBe("f2");
+  });
 }, { sanitizeOps: false, sanitizeResources: false });

@@ -8,6 +8,22 @@ and this project adheres to
 
 ---
 
+## [3.1.4] - 2026-12-08
+
+### Fixed
+
+- **Set the `form` content attribute on form-associated elements without
+  throwing (non-breaking)**
+  - `button`, `input`, `select`, `textarea`, `label`, `output`, `fieldset` and
+    `object` expose a read-only IDL `form` getter. `setProperty` saw
+    `"form" in el` and assigned `(el as any).form = value`, which threw
+    `TypeError: Cannot set property form ... which has only a getter`, so a JSX
+    `form="…"` prop crashed at runtime.
+  - `setProperty` now sends the `form` prop down the attribute branch
+    (`setAttribute("form", …)`; `null` / `undefined` remove it), so
+    `getAttribute("form")` and form association work as in plain HTML.
+  - Test: `tests/unit/runtime/props.test.ts`.
+
 ## [3.1.3] - 2026-11-21
 
 ### Fixed

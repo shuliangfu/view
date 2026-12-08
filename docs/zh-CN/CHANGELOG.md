@@ -7,6 +7,21 @@
 
 ---
 
+## [3.1.4] - 2026-12-08
+
+### 修复
+
+- **表单关联元素上设置 `form` 内容属性不再抛错（非破坏）**
+  - `button`、`input`、`select`、`textarea`、`label`、`output`、`fieldset`、
+    `object` 的 IDL `form` 是只读 getter。`setProperty` 因 `"form" in el` 成立而
+    执行 `(el as any).form = value`，抛出
+    `TypeError: Cannot set property form ... which has only a getter`，导致 JSX
+    写 `form="…"` 运行时报错。
+  - 现在 `form` prop 一律走 attribute 分支（`setAttribute("form", …)`； `null` /
+    `undefined` 时移除），`getAttribute("form")` 与表单关联行为与原生 HTML
+    一致。
+  - 单测：`tests/unit/runtime/props.test.ts`。
+
 ## [3.1.3] - 2026-11-21
 
 ### 修复
