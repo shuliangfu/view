@@ -27,6 +27,10 @@ import {
 } from "@dreamer/runtime-adapter";
 import { $tr } from "./i18n.ts";
 import { loadViewDenoJson, writeVersionCache } from "./server/utils/version.ts";
+import {
+  allowFreshDepsInGlobalCliWrapper,
+  withFreshDependencyAge,
+} from "./utils/runtime.ts";
 
 /** CLI 全局命令名称（与 src/cli.ts 中一致） */
 const CLI_NAME = "view-cli";
@@ -189,7 +193,8 @@ async function installGlobalCli(): Promise<void> {
     try {
       args.push(cliEntry);
       const cmd = createCommand(runtime, {
-        args,
+        // Deno 2.9 默认跳过 24 小时内的新版本，安装刚发布的包必须关掉（仅 Deno）。
+        args: withFreshDependencyAge(args),
         stdout: "null",
         stderr: "null",
         stdin: "null", // 避免 deno install 继承终端 stdin 导致卡住
@@ -199,6 +204,8 @@ async function installGlobalCli(): Promise<void> {
       const status = await child.status;
       child.unref(); // 等待 status 后再 unref，避免 Deno 下过早 unref 导致父进程提前退出
       if (status.success) {
+        // wrapper 保留 --config，补上 --minimum-dependency-age=0，保证启动时也能解析刚发布的版本。
+        await allowFreshDepsInGlobalCliWrapper();
         const installedVersion = await writeVersionCacheOnInstall();
         const versionForMsg = installedVersion
           ? `  v${installedVersion}  `
@@ -232,7 +239,8 @@ async function installGlobalCli(): Promise<void> {
   } else {
     args.push(cliEntry);
     const cmd = createCommand(runtime, {
-      args,
+      // Deno 2.9 默认跳过 24 小时内的新版本，安装刚发布的包必须关掉（仅 Deno）。
+      args: withFreshDependencyAge(args),
       stdout: "null",
       stderr: "null",
       stdin: "null", // 避免 deno install 继承终端 stdin 导致卡住
@@ -242,6 +250,8 @@ async function installGlobalCli(): Promise<void> {
     const status = await child.status;
     child.unref(); // 等待 status 后再 unref，避免 Deno 下过早 unref 导致父进程提前退出
     if (status.success) {
+      // wrapper 保留 --config，补上 --minimum-dependency-age=0，保证启动时也能解析刚发布的版本。
+      await allowFreshDepsInGlobalCliWrapper();
       const installedVersion = await writeVersionCacheOnInstall();
       const versionForMsg = installedVersion
         ? `  v${installedVersion}  `

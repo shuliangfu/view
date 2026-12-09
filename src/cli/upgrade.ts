@@ -34,6 +34,7 @@ import {
   getViewVersion,
   writeVersionCache,
 } from "../server/utils/version.ts";
+import { withFreshDependencyAge } from "../utils/runtime.ts";
 
 /**
  * 获取当前运行时名称（deno / bun / node），供 createCommand 使用
@@ -93,7 +94,8 @@ export async function main(
 
   const setupSpec = `jsr:@dreamer/view@${latest}/setup`;
   const cmd = createCommand(runtime, {
-    args: getRunArgs(setupSpec),
+    // Deno 2.9 默认跳过 24 小时内的新版本，升级刚发布的包必须关掉（仅 Deno，与 dweb / foundry 一致）。
+    args: withFreshDependencyAge(getRunArgs(setupSpec)),
     stdout: "null",
     stderr: "null",
     // Use "null" so the child (setup -> deno install) does not inherit terminal stdin and hang waiting for input

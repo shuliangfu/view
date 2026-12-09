@@ -7,6 +7,15 @@
 
 ---
 
+## [Unreleased]
+
+### 修复
+
+- **`view-cli upgrade` 可以安装刚发布的版本**：Deno 2.9 默认跳过 24 小时内新发布的版本。
+  升级时运行最新 setup 的命令，以及 setup 的全局安装，现在会带上 `--minimum-dependency-age=0`。
+  安装成功后改写 `~/.deno/bin` 的 view-cli wrapper，保留 `--config` 并补上同一个参数，
+  保证启动时也能解析刚发布的版本。`view-cli init` 生成的项目 `deno.json` 新增 `"minimumDependencyAge": 0`。
+
 ## [3.1.4] - 2026-12-08
 
 ### 修复

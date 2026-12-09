@@ -8,6 +8,17 @@ and this project adheres to
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **`view-cli upgrade` can install a freshly published version**: Deno 2.9 skips versions
+  published within the last 24 hours by default. The command that runs the latest setup during
+  upgrade, and setup's global install, now pass `--minimum-dependency-age=0`. After a successful
+  install, the view-cli wrapper in `~/.deno/bin` is rewritten to keep `--config` and add the same
+  flag, so startup can resolve a freshly published version too. The project `deno.json` generated
+  by `view-cli init` now sets `"minimumDependencyAge": 0`.
+
 ## [3.1.4] - 2026-12-08
 
 ### Fixed

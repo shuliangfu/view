@@ -565,6 +565,8 @@ export default config;
         start: "deno run -A @dreamer/view/cli start",
       },
       imports,
+      // Deno 2.9 默认跳过 24 小时内新发布的依赖，脚手架项目允许直接使用刚发布的版本（与 dweb / foundry 一致）。
+      minimumDependencyAge: 0,
       nodeModulesDir: "auto",
       lint: {
         include: ["src/"],
