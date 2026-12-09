@@ -10,6 +10,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [3.1.5] - 2026-12-09
+
 ### Fixed
 
 - **`view-cli upgrade` can install a freshly published version**: Deno 2.9 skips versions
