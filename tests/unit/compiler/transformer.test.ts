@@ -194,6 +194,25 @@ describe("compiler/transformer", () => {
     expect(out).toContain('style=\\"color:red;font-size:12px;\\"');
   });
 
+  it("静态 ?? 文本与 JSX 子节点在编译期折叠", () => {
+    const text = compileSource(
+      `export const App = () => <p>{null ?? "hello"}</p>;`,
+      "t.tsx",
+    );
+    expect(text).toContain("hello");
+    expect(text).not.toContain("??");
+    const body = text.split("\n").slice(1).join("\n");
+    expect(body).not.toContain("insert(");
+
+    const jsx = compileSource(
+      `export const App = () => <div>{null ?? <span>x</span>}{false ?? <i>no</i>}</div>;`,
+      "t.tsx",
+    );
+    expect(jsx).toContain("<span>x</span>");
+    expect(jsx).not.toContain("<i>");
+    expect(jsx).not.toContain("??");
+  });
+
   it("极致优化：应当内联三元运算符", () => {
     const code =
       `export const App = () => <div>{cond() ? <span>A</span> : <span>B</span>}</div>;`;

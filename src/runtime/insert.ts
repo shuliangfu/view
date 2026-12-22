@@ -79,6 +79,66 @@ function maybeWarnReactiveArray(value: unknown): void {
   }
 }
 
+/** `before` 已经挂到别的父节点时，插入跟着那个父节点走。 */
+function parentForInsert(parent: Node, before?: Node): Node {
+  if (before && before.parentNode && before.parentNode !== parent) {
+    return before.parentNode;
+  }
+  return parent;
+}
+
+/**
+ * 数组子项全是可变成文本的原始值时，返回这些文本；含节点 / 函数则返回 null。
+ * `null` / `boolean` 与 `insert` 一样不产生节点。
+ */
+function primitiveArrayTexts(
+  items: ArrayLike<unknown>,
+): string[] | null {
+  const out: string[] = [];
+  const n = items.length;
+  for (let i = 0; i < n; i++) {
+    const child = items[i];
+    if (child == null || typeof child === "boolean") continue;
+    if (typeof child === "string" || typeof child === "number") {
+      out.push(String(child));
+      continue;
+    }
+    return null;
+  }
+  return out;
+}
+
+/**
+ * 同一段原始值数组只改文本，复用已有 Text 与尾锚。长度或类型变了返回 false。
+ */
+function tryReusePrimitiveArray(
+  parent: Node,
+  end: Comment,
+  items: ArrayLike<unknown>,
+  before: Node | null,
+): boolean {
+  if (end.parentNode !== parent || end.nextSibling !== before) return false;
+  const texts = primitiveArrayTexts(items);
+  if (!texts) return false;
+  const first = viewArrayBlockFirst.get(end);
+  if (texts.length === 0) {
+    return first == null || first.parentNode !== parent;
+  }
+  if (first == null || first.parentNode !== parent) return false;
+  const nodes: Text[] = [];
+  let node: Node | null = first;
+  while (node && node !== end) {
+    if (node.nodeType !== Node.TEXT_NODE) return false;
+    nodes.push(node as Text);
+    node = node.nextSibling;
+  }
+  if (node !== end || nodes.length !== texts.length) return false;
+  for (let i = 0; i < nodes.length; i++) {
+    if (nodes[i]!.textContent !== texts[i]) nodes[i]!.textContent = texts[i]!;
+  }
+  return true;
+}
+
 /**
  * 是否为本运行时创建的数组段尾锚（空白注释，按引用识别）。
  */
@@ -147,19 +207,31 @@ function insertArrayAsDirectChildren(
   current: InsertCurrent,
   before: Node | null | undefined,
 ): InsertCurrent {
-  if (current != null) {
-    if (isViewArrayEndComment(current)) {
-      clearViewArrayBlockByEndComment(current);
-    } else if (isViewArrayShell(current)) {
-      current.remove();
-    } else if (current.parentNode === parent) {
-      parent.removeChild(current);
-    }
+  const slot = before ?? null;
+  if (
+    current != null &&
+    isViewArrayEndComment(current) &&
+    tryReusePrimitiveArray(parent, current, items, slot)
+  ) {
+    return current;
   }
 
-  const end = document.createComment("") as Comment;
+  let end: Comment;
+  if (current != null && isViewArrayEndComment(current)) {
+    clearViewArrayBlockByEndComment(current);
+    end = current;
+  } else {
+    if (current != null) {
+      if (isViewArrayShell(current)) {
+        current.remove();
+      } else if (current.parentNode === parent) {
+        parent.removeChild(current);
+      }
+    }
+    end = document.createComment("") as Comment;
+  }
   viewArrayEnds.add(end);
-  parent.insertBefore(end, before ?? null);
+  parent.insertBefore(end, slot);
 
   const n = items.length;
   let nextBefore: Node | null = end;
@@ -219,10 +291,7 @@ export function insert(
     // Signal 热路径：少一层闭包分支，直接读值再 insert
     if (isSig) {
       createEffect(() => {
-        const latestParent =
-          (before && before.parentNode && before.parentNode !== parent)
-            ? before.parentNode
-            : parent;
+        const latestParent = parentForInsert(parent, before);
         const nextValue = (value as () => InsertValue)();
         maybeWarnReactiveArray(nextValue);
         current = insert(
@@ -236,10 +305,7 @@ export function insert(
     }
 
     createEffect(() => {
-      const latestParent =
-        (before && before.parentNode && before.parentNode !== parent)
-          ? before.parentNode
-          : parent;
+      const latestParent = parentForInsert(parent, before);
 
       let nextValue: unknown = (value as () => unknown)();
       let depth = 0;

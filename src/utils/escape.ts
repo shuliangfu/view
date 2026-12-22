@@ -125,30 +125,71 @@ export function escapeCommentData(s: string): string {
  */
 const DANGEROUS_DATA_MIME = /javascript|ecmascript|html|xml|svg|script/;
 
+const NAMED_URL_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  colon: ":",
+  tab: "\t",
+  newline: "\n",
+};
+
+function codePointChar(cp: number): string | null {
+  if (!Number.isFinite(cp) || cp < 0 || cp > 0x10ffff) return null;
+  if (cp >= 0xd800 && cp <= 0xdfff) return null;
+  try {
+    return String.fromCodePoint(cp);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * 是否为危险 URL scheme（`javascript:` / `vbscript:` / 可执行 `data:` 等）。
- * 剥离控制字符、零宽字符与空白后再判定，减轻混淆绕过。
+ * 解一层 HTML 实体，让 `javascript&#58;` / `&#106;avascript:` 在判定前现形。
+ * 具名实体必须带分号，避免把查询串里的 `&amp` 前缀吃掉。
  */
-export function isDangerousUrl(url: string): boolean {
-  // 去掉控制字符、DEL、常见零宽/BOM，再 trim
+function decodeUrlEntities(input: string): string {
+  return input.replace(
+    /&(?:#x([0-9a-f]{1,6});?|#([0-9]{1,7});?|([a-z]+);)/gi,
+    (
+      full,
+      hex: string | undefined,
+      dec: string | undefined,
+      name: string | undefined,
+    ) => {
+      if (hex) return codePointChar(parseInt(hex, 16)) ?? full;
+      if (dec) return codePointChar(parseInt(dec, 10)) ?? full;
+      if (name) return NAMED_URL_ENTITIES[name.toLowerCase()] ?? full;
+      return full;
+    },
+  );
+}
+
+function stripUrlIgnorables(url: string): string {
   let s = "";
   for (let i = 0; i < url.length; i++) {
     const c = url.charCodeAt(i);
     if (c < 0x20 || c === 0x7f) continue;
-    // ZWSP / ZWNJ / ZWJ / BOM / word joiner 等
+    // ZWSP / ZWNJ / ZWJ / BOM / word joiner
     if (
       c === 0x200b || c === 0x200c || c === 0x200d || c === 0xfeff ||
       c === 0x2060
     ) continue;
     s += url[i]!;
   }
-  s = s.trim();
-  if (!s) return false;
-  // 去掉 scheme 内嵌空白（含 NBSP）：`java\tscript:` / `java script:`
-  const compact = s.replace(
+  return s;
+}
+
+function compactUrl(s: string): string {
+  return s.replace(
     /[\s\u00a0\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g,
     "",
   );
+}
+
+function hasDangerousScheme(compact: string): boolean {
   const lower = compact.toLowerCase();
   if (lower.startsWith("javascript:")) return true;
   if (lower.startsWith("vbscript:")) return true;
@@ -158,6 +199,25 @@ export function isDangerousUrl(url: string): boolean {
     const meta = comma === -1 ? payload : payload.slice(0, comma);
     const mime = meta.split(";", 1)[0]!;
     if (DANGEROUS_DATA_MIME.test(mime)) return true;
+  }
+  return false;
+}
+
+/**
+ * 是否为危险 URL scheme（`javascript:` / `vbscript:` / 可执行 `data:` 等）。
+ * 剥离控制字符、零宽字符与空白后再判定，并解 HTML 实体，减轻混淆绕过。
+ */
+export function isDangerousUrl(url: string): boolean {
+  let stripped = stripUrlIgnorables(url).trim();
+  if (!stripped) return false;
+  if (hasDangerousScheme(compactUrl(stripped))) return true;
+  if (!stripped.includes("&")) return false;
+  for (let pass = 0; pass < 3; pass++) {
+    const next = decodeUrlEntities(stripped);
+    if (next === stripped) break;
+    stripped = stripUrlIgnorables(next).trim();
+    if (!stripped) return false;
+    if (hasDangerousScheme(compactUrl(stripped))) return true;
   }
   return false;
 }

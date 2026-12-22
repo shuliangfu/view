@@ -105,16 +105,20 @@ function countChain(
 
 /** Count downstream subscription edges on a Source (Signal core / Memo). */
 export function countDownstream(
-  source: Pick<Source<unknown>, "observers">,
+  source: Pick<Source<unknown>, "observers"> & {
+    loneObserver?: Observer | null;
+  },
 ): number {
-  return countChain(source.observers, "nextSub");
+  return (source.loneObserver ? 1 : 0) +
+    countChain(source.observers, "nextSub");
 }
 
 /** Count upstream subscription edges on an Observer (Effect / Memo). */
 export function countUpstream(
-  observer: Pick<Observer, "sources">,
+  observer: Pick<Observer, "sources"> & { loneSource?: Source<unknown> | null },
 ): number {
-  return countChain(observer.sources, "nextSource");
+  return (observer.loneSource ? 1 : 0) +
+    countChain(observer.sources, "nextSource");
 }
 
 export type OwnerKind = "root" | "effect" | "memo" | "owner";
@@ -173,8 +177,10 @@ export function inspectOwner(
       kind: classify(node),
       children: childList.length,
       disposables: node.disposables?.length ?? 0,
-      upstream: asHybrid.sources ? countUpstream(asHybrid as Observer) : 0,
-      downstream: asHybrid.observers
+      upstream: asHybrid.loneSource || asHybrid.sources
+        ? countUpstream(asHybrid as Observer)
+        : 0,
+      downstream: asHybrid.loneObserver || asHybrid.observers
         ? countDownstream(asHybrid as Source<unknown>)
         : 0,
       depth,
@@ -220,8 +226,10 @@ export function inspectOwnerIndexed(
       kind: classify(node),
       children: childList.length,
       disposables: node.disposables?.length ?? 0,
-      upstream: asHybrid.sources ? countUpstream(asHybrid as Observer) : 0,
-      downstream: asHybrid.observers
+      upstream: asHybrid.loneSource || asHybrid.sources
+        ? countUpstream(asHybrid as Observer)
+        : 0,
+      downstream: asHybrid.loneObserver || asHybrid.observers
         ? countDownstream(asHybrid as Source<unknown>)
         : 0,
       depth,
@@ -312,10 +320,10 @@ export function summarizeOwnerTree(
       & Owner
       & Partial<Observer>
       & Partial<Source<unknown>>;
-    if (asHybrid.sources) {
+    if (asHybrid.loneSource || asHybrid.sources) {
       summary.upstreamEdges += countUpstream(asHybrid as Observer);
     }
-    if (asHybrid.observers) {
+    if (asHybrid.loneObserver || asHybrid.observers) {
       summary.downstreamEdges += countDownstream(asHybrid as Source<unknown>);
     }
     const kids = node.children;
@@ -591,7 +599,9 @@ export function detectWideSubscriptions(
     const kind = classify(node);
     if (kind === "effect") {
       const asObs = node as Owner & Partial<Observer>;
-      const upstream = asObs.sources ? countUpstream(asObs as Observer) : 0;
+      const upstream = asObs.loneSource || asObs.sources
+        ? countUpstream(asObs as Observer)
+        : 0;
       if (upstream > opts.maxUpstream) {
         const warning: OversubscribeWarning = {
           kind: "wide-subscription",

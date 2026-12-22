@@ -64,6 +64,13 @@ export interface Observer {
   state: number;
   sources: Subscription | null;
   sourcesTail: Subscription | null;
+  /**
+   * 唯一上游。仅当该源也只有这一个观察者时使用，避免分配 {@link Subscription}。
+   * 与 `sources` 互斥。
+   */
+  loneSource?: Source<any> | null;
+  /** 清理后回收的边，供下一次 `track` 复用。 */
+  edgePool?: Subscription | null;
   /** 是否有下游观察者（Memo 等既是 Observer 又是 Source） */
   hasObservers?: boolean;
   run(): void;
@@ -80,6 +87,10 @@ export interface Source<T> {
   value: T;
   observers: Subscription | null;
   observersTail: Subscription | null;
+  /**
+   * 唯一下游。与 {@link Observer.loneSource} 成对，和 `observers` 互斥。
+   */
+  loneObserver?: Observer | null;
 }
 
 /**
@@ -106,9 +117,104 @@ export type Signal<T> = [() => T, Setter<T>] & {
  * 优化：优先检查尾部（最常见情况——重订阅），避免 O(n) 遍历。
  * @param source 被读取的响应式源
  */
+const EDGE_POOL_CAP = 16;
+
+function takeEdge(observer: Observer): Subscription {
+  const pooled = observer.edgePool;
+  if (pooled) {
+    observer.edgePool = pooled.nextSource;
+    pooled.nextSource = null;
+    pooled.prevSource = null;
+    pooled.nextSub = null;
+    pooled.prevSub = null;
+    pooled.observer = observer;
+    return pooled;
+  }
+  return {
+    source: null as unknown as Source<any>,
+    observer,
+    prevSub: null,
+    nextSub: null,
+    prevSource: null,
+    nextSource: null,
+  };
+}
+
+function recycleEdge(observer: Observer, sub: Subscription): void {
+  let n = 0;
+  let cur = observer.edgePool;
+  while (cur && n < EDGE_POOL_CAP) {
+    n++;
+    cur = cur.nextSource;
+  }
+  sub.source = null as unknown as Source<any>;
+  sub.observer = null as unknown as Observer;
+  sub.prevSub = null;
+  sub.nextSub = null;
+  sub.prevSource = null;
+  if (n >= EDGE_POOL_CAP) {
+    sub.nextSource = null;
+    return;
+  }
+  sub.nextSource = observer.edgePool ?? null;
+  observer.edgePool = sub;
+}
+
+function markHasObservers(source: Source<any>): void {
+  if ("hasObservers" in source) {
+    (source as { hasObservers?: boolean }).hasObservers = true;
+  }
+}
+
+function clearHasObserversIfEmpty(source: Source<any>): void {
+  if (
+    "hasObservers" in source && !source.observers && !source.loneObserver
+  ) {
+    (source as { hasObservers?: boolean }).hasObservers = false;
+  }
+}
+
+/** 把 1:1 边升级成链表节点。第二位观察者或第二条依赖出现时调用。 */
+function promoteLoneSource(source: Source<any>): void {
+  const obs = source.loneObserver;
+  if (!obs) return;
+  source.loneObserver = null;
+  if (obs.loneSource === source) obs.loneSource = null;
+  linkEdge(source, obs);
+}
+
+function promoteLoneObserver(observer: Observer): void {
+  const source = observer.loneSource;
+  if (!source) return;
+  observer.loneSource = null;
+  if (source.loneObserver === observer) source.loneObserver = null;
+  linkEdge(source, observer);
+}
+
+function linkEdge(source: Source<any>, observer: Observer): void {
+  const edge = takeEdge(observer);
+  edge.source = source;
+  edge.observer = observer;
+  edge.prevSub = source.observersTail;
+  edge.nextSub = null;
+  edge.prevSource = observer.sourcesTail;
+  edge.nextSource = null;
+
+  if (source.observersTail) source.observersTail.nextSub = edge;
+  else source.observers = edge;
+  source.observersTail = edge;
+  markHasObservers(source);
+
+  if (observer.sourcesTail) observer.sourcesTail.nextSource = edge;
+  else observer.sources = edge;
+  observer.sourcesTail = edge;
+}
+
 export function track(source: Source<any>) {
   const observer = core.current;
   if (!observer || observer.state === STATE_DISPOSED) return;
+
+  if (observer.loneSource === source) return;
 
   // 快速路径：检查最后一个订阅项（大部分情况是新订阅或重读同一源）
   let sub = observer.sourcesTail;
@@ -120,26 +226,44 @@ export function track(source: Source<any>) {
     sub = sub.prevSource;
   }
 
-  // 创建并建立双向链表关系
-  const newSub: Subscription = {
-    source,
-    observer,
-    prevSub: source.observersTail,
-    nextSub: null,
-    prevSource: observer.sourcesTail,
-    nextSource: null,
+  // 1:1：双方都还没有边时不分配 Subscription。
+  if (
+    observer.loneSource == null &&
+    observer.sources == null &&
+    source.loneObserver == null &&
+    source.observers == null
+  ) {
+    observer.loneSource = source;
+    source.loneObserver = observer;
+    markHasObservers(source);
+    return;
+  }
+
+  // 重读同一 1:1 已在函数开头返回，这里两条升级不会打到同一条边。
+  if (source.loneObserver) promoteLoneSource(source);
+  if (observer.loneSource) promoteLoneObserver(observer);
+  linkEdge(source, observer);
+}
+
+/**
+ * CHECK 阶段先跑上游 Memo。1:1 边不在 `sources` 链表上，必须一起看。
+ * @returns 本观察者是否已被标成 DIRTY
+ */
+export function settleUpstream(observer: Observer): boolean {
+  const visit = (src: Source<any> | Observer): boolean => {
+    if (typeof (src as Observer).run === "function") {
+      (src as Observer).run();
+      if (observer.state === STATE_DIRTY) return true;
+    }
+    return false;
   };
-
-  if (source.observersTail) source.observersTail.nextSub = newSub;
-  else source.observers = newSub;
-  source.observersTail = newSub;
-
-  // 标记 source 有下游观察者（用于 notify 快速判断是否需递归 notifyCheck）
-  if ("hasObservers" in source) (source as any).hasObservers = true;
-
-  if (observer.sourcesTail) observer.sourcesTail.nextSource = newSub;
-  else observer.sources = newSub;
-  observer.sourcesTail = newSub;
+  if (observer.loneSource && visit(observer.loneSource)) return true;
+  let sub = observer.sources;
+  while (sub) {
+    if (visit(sub.source)) return true;
+    sub = sub.nextSource;
+  }
+  return observer.state === STATE_DIRTY;
 }
 
 /**
@@ -151,21 +275,31 @@ export function track(source: Source<any>) {
  */
 export type DevNotifyHook = (source: Source<any>) => void;
 
+function observerHasDownstream(observer: Observer): boolean {
+  const asSource = observer as unknown as Source<unknown>;
+  return (observer as { hasObservers?: boolean }).hasObservers === true ||
+    asSource.loneObserver != null;
+}
+
+function notifyDirty(observer: Observer): void {
+  if (observer.state === STATE_CLEAN) {
+    observer.state = STATE_DIRTY;
+    schedule(observer);
+    if (observerHasDownstream(observer)) {
+      notifyCheck(observer as unknown as Source<any>);
+    }
+  } else if (observer.state === STATE_CHECK) {
+    observer.state = STATE_DIRTY;
+  }
+}
+
 function notifyCore(source: Source<any>) {
+  const lone = source.loneObserver;
+  if (lone) notifyDirty(lone);
   let sub = source.observers;
   if (!sub) return;
   while (sub) {
-    const observer = sub.observer;
-    if (observer.state === STATE_CLEAN) {
-      observer.state = STATE_DIRTY;
-      schedule(observer);
-      // 用 hasObservers 替代 "observers" in 检查
-      if ((observer as any).hasObservers) {
-        notifyCheck(observer as unknown as Source<any>);
-      }
-    } else if (observer.state === STATE_CHECK) {
-      observer.state = STATE_DIRTY;
-    }
+    notifyDirty(sub.observer);
     sub = sub.nextSub;
   }
 }
@@ -173,18 +307,22 @@ function notifyCore(source: Source<any>) {
 /**
  * 通知下游节点进入 CHECK 状态。
  */
+function notifyCheckOne(observer: Observer): void {
+  if (observer.state !== STATE_CLEAN) return;
+  observer.state = STATE_CHECK;
+  schedule(observer);
+  if (observerHasDownstream(observer)) {
+    notifyCheck(observer as unknown as Source<any>);
+  }
+}
+
 function notifyCheck(source: Source<any>) {
+  const lone = source.loneObserver;
+  if (lone) notifyCheckOne(lone);
   let sub = source.observers;
   if (!sub) return;
   while (sub) {
-    const observer = sub.observer;
-    if (observer.state === STATE_CLEAN) {
-      observer.state = STATE_CHECK;
-      schedule(observer);
-      if ((observer as any).hasObservers) {
-        notifyCheck(observer as unknown as Source<any>);
-      }
-    }
+    notifyCheckOne(sub.observer);
     sub = sub.nextSub;
   }
 }
@@ -562,28 +700,27 @@ export function setDevNotifyHook(hook: DevNotifyHook | null): void {
  * @param observer 要清理依赖的观察者
  */
 export function cleanupObserver(observer: Observer) {
+  const lone = observer.loneSource;
+  if (lone) {
+    if (lone.loneObserver === observer) {
+      lone.loneObserver = null;
+      clearHasObserversIfEmpty(lone);
+    }
+    observer.loneSource = null;
+  }
+
   let sub = observer.sources;
   while (sub) {
     const source = sub.source as Source<any>;
     if (sub.prevSub) sub.prevSub.nextSub = sub.nextSub;
-    else source.observers = sub.nextSub;
+    else if (source) source.observers = sub.nextSub;
     if (sub.nextSub) sub.nextSub.prevSub = sub.prevSub;
-    else source.observersTail = sub.prevSub;
+    else if (source) source.observersTail = sub.prevSub;
 
-    // 更新 hasObservers 标记
-    if ("hasObservers" in source && !source.observers) {
-      (source as any).hasObservers = false;
-    }
+    if (source) clearHasObserversIfEmpty(source);
 
-    // 清理交叉引用辅助 GC
     const next = sub.nextSource;
-    sub.source = null as any;
-    sub.observer = null as any;
-    sub.prevSub = null;
-    sub.nextSub = null;
-    sub.prevSource = null;
-    sub.nextSource = null;
-
+    recycleEdge(observer, sub);
     sub = next;
   }
   observer.sources = null;

@@ -36,6 +36,7 @@ import {
   notify,
   Observer,
   setCurrentObserver,
+  settleUpstream,
   Source,
   STATE_CHECK,
   STATE_CLEAN,
@@ -79,15 +80,7 @@ export function createMemo<T>(fn: () => T): () => T {
 
       // 1. 处理 CHECK 状态：这是为了解决 Diamond Problem
       if (this.state === STATE_CHECK) {
-        let sub = this.sources;
-        while (sub) {
-          const src = sub.source;
-          if (typeof (src as any).run === "function") {
-            (src as unknown as Observer).run();
-            if ((this as any).state === STATE_DIRTY) break;
-          }
-          sub = sub.nextSource;
-        }
+        settleUpstream(this);
         if (this.state === STATE_CHECK) {
           this.state = STATE_CLEAN;
           return;

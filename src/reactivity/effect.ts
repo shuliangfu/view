@@ -30,6 +30,7 @@ import {
   createSignal,
   Observer,
   setCurrentObserver,
+  settleUpstream,
   STATE_CHECK,
   STATE_CLEAN,
   STATE_DIRTY,
@@ -73,19 +74,9 @@ export function createEffect(fn: () => void): void {
         return;
       }
 
-      // 如果是 CHECK 状态，询问上游。
+      // 如果是 CHECK 状态，询问上游（含 1:1 边）。
       if (this.state === STATE_CHECK) {
-        let sub = this.sources;
-        while (sub) {
-          const src = sub.source;
-          // 判断上游是否为 Memo（同时是 Observer 和 Source）
-          // 只有 Memo 需要先 run 再检查；普通 Source 不是 Observer
-          if (typeof (src as any).run === "function") {
-            (src as unknown as Observer).run();
-            if ((this as any).state === STATE_DIRTY) break;
-          }
-          sub = sub.nextSource;
-        }
+        settleUpstream(this);
         if (this.state === STATE_CHECK) {
           this.state = STATE_CLEAN;
           return;

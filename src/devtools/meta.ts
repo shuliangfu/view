@@ -184,7 +184,7 @@ export function previewValue(value: unknown, limit = 96): string {
 }
 
 function countObservers(source: Source<unknown>): number {
-  let n = 0;
+  let n = source.loneObserver ? 1 : 0;
   let sub = source.observers;
   while (sub) {
     n++;

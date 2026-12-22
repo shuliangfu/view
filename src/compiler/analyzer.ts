@@ -286,6 +286,17 @@ export function isStaticTextChildExpression(expr: ts.Expression): boolean {
       isStaticTextChildExpression(expr.whenFalse);
   }
 
+  // `null ?? "hi"` / `"a" ?? "b"`：结果仍是静态文本。0 / "" 走序列化，空串不提升。
+  if (
+    ts.isBinaryExpression(expr) &&
+    expr.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+  ) {
+    if (isStaticallyNullish(expr.left)) {
+      return isStaticTextChildExpression(expr.right);
+    }
+    return isStaticTextChildExpression(expr.left);
+  }
+
   return false;
 }
 
@@ -396,9 +407,23 @@ export function foldStaticLogicJsxChild(
   const op = cur.operatorToken.kind;
   if (
     op !== ts.SyntaxKind.AmpersandAmpersandToken &&
-    op !== ts.SyntaxKind.BarBarToken
+    op !== ts.SyntaxKind.BarBarToken &&
+    op !== ts.SyntaxKind.QuestionQuestionToken
   ) return undefined;
   if (!isJsxLikeNode(cur.right)) return undefined;
+
+  // ?? ：只有 null / undefined / void 才取右侧 JSX；true/false 结果被 insert 省略
+  if (op === ts.SyntaxKind.QuestionQuestionToken) {
+    if (isStaticallyNullish(cur.left)) return { type: "jsx", jsx: cur.right };
+    const left = unwrapStaticWrappers(cur.left);
+    if (
+      left.kind === ts.SyntaxKind.TrueKeyword ||
+      left.kind === ts.SyntaxKind.FalseKeyword
+    ) {
+      return { type: "omit" };
+    }
+    return undefined;
+  }
 
   const leftKind = classifyStaticShortCircuitLeft(cur.left);
   if (leftKind == null) return undefined;

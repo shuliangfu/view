@@ -62,6 +62,13 @@ describe("utils/escape", () => {
     expect(isDangerousUrl("java script:alert(1)")).toBe(true);
     expect(isDangerousUrl("data:text/html;base64,PHNjcmlwdD4=")).toBe(true);
     expect(sanitizeUrl("javascript:alert(1)")).toBe(null);
+    expect(isDangerousUrl("javascript&#58;alert(1)")).toBe(true);
+    expect(isDangerousUrl("&#106;avascript:alert(1)")).toBe(true);
+    expect(isDangerousUrl("javascript&colon;alert(1)")).toBe(true);
+    expect(isDangerousUrl("java&#9;script:alert(1)")).toBe(true);
+    expect(isDangerousUrl("data&#58;text/html,x")).toBe(true);
+    expect(sanitizeUrl("javascript&#58;alert(1)")).toBe(null);
+    expect(isDangerousUrl("https://example.com/?a=1&amp;b=2")).toBe(false);
     expect(sanitizeUrl("https://example.com/a")).toBe("https://example.com/a");
     expect(sanitizeUrl("/path")).toBe("/path");
     expect(sanitizeUrl(null)).toBe(null);

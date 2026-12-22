@@ -101,6 +101,31 @@ describe("runtime/insert", () => {
     expect((last as Comment).data).toBe("");
   });
 
+  it("原始值数组更新复用 Text 与尾锚", async () => {
+    const parent = document.createElement("div");
+    const [items, setItems] = createSignal(["a", "b"]);
+    insert(parent, () => items());
+    await Promise.resolve();
+    const text0 = parent.childNodes[0];
+    const text1 = parent.childNodes[1];
+    const end = parent.lastChild;
+    expect(text0?.textContent).toBe("a");
+    expect(text1?.textContent).toBe("b");
+    expect(end?.nodeType).toBe(Node.COMMENT_NODE);
+
+    setItems(["a", "c"]);
+    await Promise.resolve();
+    expect(parent.childNodes[0]).toBe(text0);
+    expect(parent.childNodes[1]).toBe(text1);
+    expect(parent.lastChild).toBe(end);
+    expect(text1?.textContent).toBe("c");
+
+    setItems(["only"]);
+    await Promise.resolve();
+    expect(parent.lastChild).toBe(end);
+    expect(parent.textContent).toBe("only");
+  });
+
   it("details 多子：首子须为 summary，不得出现 data-view-array-shell", async () => {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
