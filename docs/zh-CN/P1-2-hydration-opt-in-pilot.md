@@ -12,7 +12,7 @@
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 对象     | `@dreamer/view` **v2.2.0**，分支 `dev`                                                                                                                                                           |
 | 性质     | **文档 + 可测轻量 opt-in**：写清 `mismatchMode` 三档与推荐用法；补默认仍为 `continue` 的回归测；examples `/runtime` 试点演示                                                                     |
-| **不做** | 改生产默认 `mismatchMode`（仍须 **`continue`**）；删 API；渐进／分片水合运行时落地（本仓库**尚无**分片钩子）；3.0 改严默认；JSR／npm；放宽 `size`／`consumer-bundle` 基线                        |
+| **不做** | 改生产默认 `mismatchMode`（仍须 **`continue`**）；删 API；本刀不落地渐进水合（后来的 `when`／`Island` 见 §3）；3.0 改严默认；JSR／npm；放宽 `size`／`consumer-bundle` 基线                       |
 | 代码触点 | `src/csr.ts`（加法导出 `HydrationMismatchMode`／`resolveMismatchMode`）；`tests/unit/runtime/hydration.test.ts`；`examples/src/views/runtime/index.tsx`                                          |
 | 相关     | [`view-framework-analysis.md`](./view-framework-analysis.md) · [`3.0.0-规划分析.md`](./3.0.0-规划分析.md) · [`P1-1-main-entry-deprecation-preview.md`](./P1-1-main-entry-deprecation-preview.md) |
 | EN       | [`../en-US/P1-2-hydration-opt-in-pilot.md`](../en-US/P1-2-hydration-opt-in-pilot.md)                                                                                                             |
@@ -76,9 +76,12 @@ R1）。
 
 ## 3. 渐进／分片水合
 
-渐进水合是 `hydrate(fn, el, { when })`：`idle`／`visible`／`interaction` 推迟整段 `fn`，省略仍是立刻。岛屿是 `Island`：父级水合时认领 `[data-view-island]`，到 `when` 才 `mount` 子树。没有按目录生成岛的打包器。
+渐进水合是 `hydrate(fn, el, { when })`：`idle`／`visible`／`interaction`
+推迟整段 `fn`，省略仍是立刻。岛屿是 `Island`：父级水合时认领
+`[data-view-island]`，到 `when` 才 `mount` 子树。没有按目录生成岛的打包器。
 
-本刀（2.x pilot）本身只做了 `mismatchMode`。`when` 与 `Island` 是后来加在运行时上的，省略 `when` 时水合仍立刻执行。
+本刀（2.x pilot）本身只做了 `mismatchMode`。`when` 与 `Island`
+是后来加在运行时上的，省略 `when` 时水合仍立刻执行。
 
 ---
 

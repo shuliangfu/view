@@ -214,6 +214,28 @@ const ModuleIcons: Record<string, () => any> = {
       />
     </svg>
   ),
+  /** 岛屿 / 分块水合 */
+  island: () => (
+    <svg
+      className="h-8 w-8 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.8}
+        d="M9 9h6v6H9z"
+      />
+    </svg>
+  ),
   /** 布局链（与 context 图标区分：层叠矩形） */
   layout: () => (
     <svg
@@ -396,6 +418,17 @@ const HOME_MODULES = [
     accentText: "text-emerald-700 dark:text-emerald-400",
     btnClass:
       "bg-emerald-600 hover:bg-emerald-500 dark:bg-emerald-500 dark:hover:bg-emerald-400",
+  },
+  {
+    title: "岛屿与渐进水合",
+    desc: "hydrate 的 when，以及兄弟 Island 的 idle / interaction",
+    href: "/hydrate",
+    iconKey: "island",
+    /** lg 三列在 performance（orange）正下方；sm 两列左侧是 layout（emerald），上方是 gallery（indigo） */
+    accent: "border-l-sky-500 bg-sky-500/5 dark:bg-sky-500/10",
+    accentText: "text-sky-600 dark:text-sky-400",
+    btnClass:
+      "bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400",
   },
 ];
 

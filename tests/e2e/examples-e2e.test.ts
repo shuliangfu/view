@@ -76,6 +76,7 @@ const HOME_MODULE_HREFS = [
   "/performance",
   "/gallery",
   "/layout-nested/inner",
+  "/hydrate",
 ] as const;
 
 /** 本文件所在目录 */

@@ -10,12 +10,12 @@
 
 ## 1. 落地内容
 
-| 项       | 说明                                                                                     |
-| -------- | ---------------------------------------------------------------------------------------- |
-| CI job   | `e2e-examples`，**仅** `ubuntu-24.04`（勿用 `ubuntu-latest`／26.04：PW 1.59.1 不支持）   |
-| 浏览器   | Playwright **Chromium** `1.59.1`（`npx playwright@1.59.1 install --with-deps chromium`） |
-| 命令     | `deno task test:e2e` → `deno test -A tests/e2e`                                          |
-| 失败策略 | job 失败即整条 workflow 红（与本地同严断言，含 form `agree`）                            |
+| 项       | 说明                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------------- |
+| CI job   | `e2e-examples`，**仅** `ubuntu-24.04`（勿用 `ubuntu-latest`／26.04）                                              |
+| 浏览器   | Playwright **Chromium** `1.66.0`（与 `@dreamer/test` 一致；`npx playwright@1.66.0 install --with-deps chromium`） |
+| 命令     | `deno task test:e2e` → `deno test -A tests/e2e`                                                                   |
+| 失败策略 | job 失败即整条 workflow 红（与本地同严断言，含 form `agree`）                                                     |
 
 既有 **9-job** Deno／Bun／Node × Linux／macOS／Windows **unit＋integration**
 矩阵**不变**，且保持**无浏览器**。
@@ -33,9 +33,9 @@
 **E2E 前置（本地／CI）：** Playwright 用 Chromium，例如：
 
 ```bash
-npx -y playwright@1.59.1 install chromium
+npx -y playwright@1.66.0 install chromium
 # 或带系统库（CI Ubuntu 使用 --with-deps）：
-npx -y playwright@1.59.1 install --with-deps chromium
+npx -y playwright@1.66.0 install --with-deps chromium
 ```
 
 E2E 会以 `deno task dev` 拉起 `examples`（与手动一致），从 **8787**

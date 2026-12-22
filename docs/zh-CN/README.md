@@ -100,7 +100,7 @@ bunx jsr add @dreamer/view
 | `jsr:@dreamer/view/jsx-dev-runtime` | 开发期 JSX 入口（与 jsx-runtime 同源，满足部分打包器对 `jsxDEV` 的解析）                                                                      |
 | `jsr:@dreamer/view/portal`          | 仅 **`createPortal`**（可按需单独引用）                                                                                                       |
 | `jsr:@dreamer/view/compiler`        | **`compileSource` / `transformJSX`** 等与 TS 编译相关的 API                                                                                   |
-| `jsr:@dreamer/view/escape`          | **`escapeForAttr` / `escapeForText`** 及 URL／style／script 消毒辅助（SSR 编译产物优先从此处引入，避免拖入主入口）                             |
+| `jsr:@dreamer/view/escape`          | **`escapeForAttr` / `escapeForText`** 及 URL／style／script 消毒辅助（SSR 编译产物优先从此处引入，避免拖入主入口）                            |
 | `jsr:@dreamer/view/optimize`        | **`optimize` / `createOptimizePlugin`** 构建期字符串压缩等                                                                                    |
 | `jsr:@dreamer/view/ssr`             | **`renderToString` / `renderToStringAsync` / `renderToStream`**、`generateHydrationScript` 及 SSR 辅助符号                                    |
 | `jsr:@dreamer/view/reactivity`      | **Signal / Effect / Memo / Owner / Store / Context** + 便利 **`batch`** re-export（无 router/form，利于 tree-shake）                          |
@@ -273,9 +273,12 @@ const stop = createRoot((dispose) => {
 - **`container`**: 已含服务端 HTML 的节点。
 - **`bindingsOrOptions`**: 可选
   - 历史形态：`[number[], string][]` 绑定表；或
-  - **`HydrateOptions`**：`{ bindings?, mismatchMode?, warnMismatch?, onMismatch? }`
+  - **`HydrateOptions`**：`{ bindings?, mismatchMode?, warnMismatch?, onMismatch?, when? }`
+- **`when`**：`load`（省略或非法值同样立刻跑
+  `fn`）、`idle`、`visible`、`interaction`。推迟的是整段 `fn`。
 - 会先 **`stopHydration()`**，再按选项 **`internalHydrate`**，然后
-  **`insert`**。
+  **`insert`**。`when` 不是 `load` 时，这两步延后到时机到达。返回
+  **dispose**；还没触发时 dispose 会取消等待。
 
 #### `mismatchMode`（**3.0 更严默认** · 省略时按环境解析）
 
@@ -288,20 +291,31 @@ const stop = createRoot((dispose) => {
 解析：`resolveMismatchMode(options)`（见
 [`MIGRATION-3.0.md`](./MIGRATION-3.0.md) R1／R3）。 历史 opt-in
 记录：[P1-2](./P1-2-hydration-opt-in-pilot.md)／[EN](../en-US/P1-2-hydration-opt-in-pilot.md)（2.x
-默认 `continue` 已由 3.0 取代）。 examples `/runtime`
-有三档演示。渐进／分片水合钩子**尚未**提供。
+默认 `continue` 已由 3.0 取代）。 examples `/runtime` 有三档 mismatch
+演示。渐进水合是 `when`；岛屿是 `Island`（父级 hydrate 认领
+`[data-view-island]`，到自己的 `when` 才 `mount` 子树）。示例在 `/hydrate`。
+页面本身是 CSR `mount` 时，`Island` 会马上画出子节点。没有按目录切岛的打包器。
 
 ```tsx
-import { hydrate } from "jsr:@dreamer/view/csr";
+import { hydrate, Island } from "jsr:@dreamer/view/csr";
 
 function RootView() {
-  return <div id="app">...</div>;
+  return (
+    <div id="app">
+      <h1>立刻水合</h1>
+      <Island when="visible">
+        <Chart />
+      </Island>
+    </div>
+  );
 }
 
 const container = document.getElementById("root")!;
 // 3.0：省略 mismatchMode → DEV assert／prod remount
 hydrate(() => <RootView />, container /* , bindingMap */);
 // 要 2.x 容忍：hydrate(..., { bindings, mismatchMode: "continue" });
+// 整段推迟到第一次指针或按键：
+// hydrate(() => <RootView />, container, { when: "interaction", mismatchMode: "continue" });
 ```
 
 ---
@@ -798,7 +812,8 @@ export function ModalDemo() {
 }
 ```
 
-- **`mount`** 可选，默认 **`document.body`**。可以是节点，也可以是读取节点的 getter／Signal；目标变化时会先从旧容器卸下，再挂到新容器。
+- **`mount`** 可选，默认 **`document.body`**。可以是节点，也可以是读取节点的
+  getter／Signal；目标变化时会先从旧容器卸下，再挂到新容器。
 
 ### 13.2 命令式 `createPortal`（`jsr:@dreamer/view/portal`）
 
@@ -903,7 +918,9 @@ store.setState(
 );
 ```
 
-`produce` **不是** Immer：回调拿到的就是当前 store 代理本身，没有另做一份草稿拷贝。在回调里改字段会立刻写到活代理上；适合把多步更新包进一次 `setState`。
+`produce` **不是** Immer：回调拿到的就是当前 store
+代理本身，没有另做一份草稿拷贝。在回调里改字段会立刻写到活代理上；适合把多步更新包进一次
+`setState`。
 
 ### 15.2 元组解构：`[getStore, setState]`
 
@@ -1444,6 +1461,6 @@ function ModalHost() {
 - **3.0 规划备忘**：[3.0.0-规划分析.md](./3.0.0-规划分析.md)
 
 - **当前版本 [3.0.2] — 2026-11-06**：
-  - **新增**：DEV 下 DevTools 浮标**自动挂载**（业务零调用）；生产构建不含 overlay。
-    `mountWithRouter` 在 `VIEW_DEV` 下跟踪 Owner 根供树面板使用。
+  - **新增**：DEV 下 DevTools 浮标**自动挂载**（业务零调用）；生产构建不含
+    overlay。 `mountWithRouter` 在 `VIEW_DEV` 下跟踪 Owner 根供树面板使用。
   - 完整历史：**[CHANGELOG.md](./CHANGELOG.md)**。

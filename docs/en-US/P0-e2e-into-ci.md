@@ -10,12 +10,12 @@
 
 ## 1. What landed
 
-| Piece       | Detail                                                                                                                       |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| CI job      | `e2e-examples` on **`ubuntu-24.04` only** (do **not** use `ubuntu-latest` / 26.04: Playwright 1.59.1 rejects chromium there) |
-| Browser     | Playwright **Chromium** `1.59.1` (`npx playwright@1.59.1 install --with-deps chromium`)                                      |
-| Command     | `deno task test:e2e` → `deno test -A tests/e2e`                                                                              |
-| Fail policy | Job failure fails the workflow (same strict assertions as local, including form `agree`)                                     |
+| Piece       | Detail                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| CI job      | `e2e-examples` on **`ubuntu-24.04` only** (do **not** use `ubuntu-latest` / 26.04)                                   |
+| Browser     | Playwright **Chromium** `1.66.0` (same pin as `@dreamer/test`; `npx playwright@1.66.0 install --with-deps chromium`) |
+| Command     | `deno task test:e2e` → `deno test -A tests/e2e`                                                                      |
+| Fail policy | Job failure fails the workflow (same strict assertions as local, including form `agree`)                             |
 
 The existing **9-job** Deno / Bun / Node × Linux / macOS / Windows **unit +
 integration** matrix is **unchanged** and stays **browser-free**.
@@ -33,9 +33,9 @@ integration** matrix is **unchanged** and stays **browser-free**.
 **Prerequisite for E2E (local or CI):** Chromium for Playwright, e.g.
 
 ```bash
-npx -y playwright@1.59.1 install chromium
+npx -y playwright@1.66.0 install chromium
 # or with OS libs (CI Ubuntu uses --with-deps):
-npx -y playwright@1.59.1 install --with-deps chromium
+npx -y playwright@1.66.0 install --with-deps chromium
 ```
 
 E2E starts `examples` via `deno task dev` (same as a manual run), probes a free

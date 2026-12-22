@@ -11,14 +11,14 @@
 > §6.2: omit → **DEV `assert` / prod `remount`**; 2.x tolerance requires
 > explicit `mismatchMode: "continue"`.
 
-| Item             | Value                                                                                                                                                                                                                            |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Package          | `@dreamer/view` **v2.2.0** (`dev`)                                                                                                                                                                                               |
-| Nature           | **Docs + testable light opt-in**: document the three `mismatchMode` values and recommended usage; lock default **`continue`** with tests; examples `/runtime` pilot                                                              |
-| **Out of scope** | Changing the production default (must stay **`continue`**); removing APIs; shipping progressive / chunked hydration runtime (no chunk hooks yet); 3.0 stricter defaults; JSR/npm; relaxing size / consumer-bundle baselines      |
-| Code touch       | `src/csr.ts` (additive `HydrationMismatchMode` / `resolveMismatchMode` exports); `tests/unit/runtime/hydration.test.ts`; `examples/src/views/runtime/index.tsx`                                                                  |
-| Related          | [`../zh-CN/view-framework-analysis.md`](../zh-CN/view-framework-analysis.md) · [`../zh-CN/3.0.0-规划分析.md`](../zh-CN/3.0.0-规划分析.md) · [`P1-1-main-entry-deprecation-preview.md`](./P1-1-main-entry-deprecation-preview.md) |
-| ZH               | [`../zh-CN/P1-2-hydration-opt-in-pilot.md`](../zh-CN/P1-2-hydration-opt-in-pilot.md)                                                                                                                                             |
+| Item             | Value                                                                                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package          | `@dreamer/view` **v2.2.0** (`dev`)                                                                                                                                                                                                            |
+| Nature           | **Docs + testable light opt-in**: document the three `mismatchMode` values and recommended usage; lock default **`continue`** with tests; examples `/runtime` pilot                                                                           |
+| **Out of scope** | Changing the production default (must stay **`continue`**); removing APIs; this knife does not ship progressive hydration (`when` / `Island` landed later, see §3); 3.0 stricter defaults; JSR/npm; relaxing size / consumer-bundle baselines |
+| Code touch       | `src/csr.ts` (additive `HydrationMismatchMode` / `resolveMismatchMode` exports); `tests/unit/runtime/hydration.test.ts`; `examples/src/views/runtime/index.tsx`                                                                               |
+| Related          | [`../zh-CN/view-framework-analysis.md`](../zh-CN/view-framework-analysis.md) · [`../zh-CN/3.0.0-规划分析.md`](../zh-CN/3.0.0-规划分析.md) · [`P1-1-main-entry-deprecation-preview.md`](./P1-1-main-entry-deprecation-preview.md)              |
+| ZH               | [`../zh-CN/P1-2-hydration-opt-in-pilot.md`](../zh-CN/P1-2-hydration-opt-in-pilot.md)                                                                                                                                                          |
 
 ---
 

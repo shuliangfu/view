@@ -34,6 +34,7 @@ function groupFromPath(path: string): string {
   }
   if (
     path === "/layout" || path === "/loading" || path === "/gallery" ||
+    path === "/hydrate" ||
     path.startsWith("/layout-nested")
   ) {
     return "示例";

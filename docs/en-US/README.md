@@ -109,7 +109,7 @@ npx jsr add @dreamer/view
 | `jsr:@dreamer/view/jsx-dev-runtime`  | Dev JSX entry (same source as jsx-runtime; satisfies bundlers that resolve `jsxDEV`)                                                                        |
 | `jsr:@dreamer/view/portal`           | **`createPortal` only** (optional split import)                                                                                                             |
 | `jsr:@dreamer/view/compiler`         | **`compileSource` / `transformJSX`**, etc.                                                                                                                  |
-| `jsr:@dreamer/view/escape`           | **`escapeForAttr` / `escapeForText`** plus URL / style / script sanitizers (SSR compiler output should import from here to avoid the main barrel)            |
+| `jsr:@dreamer/view/escape`           | **`escapeForAttr` / `escapeForText`** plus URL / style / script sanitizers (SSR compiler output should import from here to avoid the main barrel)           |
 | `jsr:@dreamer/view/optimize`         | **`optimize` / `createOptimizePlugin`** (build-time string compression, etc.)                                                                               |
 | `jsr:@dreamer/view/ssr`              | **`renderToString` / `renderToStringAsync` / `renderToStream`**, `generateHydrationScript`, and SSR helpers                                                 |
 | `jsr:@dreamer/view/reactivity`       | **Signal / Effect / Memo / Owner / Store / Context** + convenience **`batch`** re-export (no router/form; better tree-shake)                                |
@@ -292,9 +292,12 @@ const stop = createRoot((dispose) => {
 - **`bindingsOrOptions`**: optional
   - legacy: `[number[], string][]` binding table; or
   - **`HydrateOptions`**:
-    `{ bindings?, mismatchMode?, warnMismatch?, onMismatch? }`
+    `{ bindings?, mismatchMode?, warnMismatch?, onMismatch?, when? }`
+- **`when`**: `load` (omitted or illegal values also run `fn` immediately),
+  `idle`, `visible`, or `interaction`. The delay applies to the whole `fn`.
 - Calls **`stopHydration()`**, then **`internalHydrate`** with options, then
-  **`insert`**.
+  **`insert`**. When `when` is not `load`, those steps wait. Returns
+  **dispose**; disposing before the schedule fires cancels the wait.
 
 #### `mismatchMode` (**stricter 3.0 defaults** · resolved by environment when omitted)
 
@@ -308,20 +311,32 @@ Resolver: `resolveMismatchMode(options)` (see
 [`MIGRATION-3.0.md`](./MIGRATION-3.0.md) R1/R3). Historical opt-in notes:
 [P1-2](./P1-2-hydration-opt-in-pilot.md) /
 [ZH](../zh-CN/P1-2-hydration-opt-in-pilot.md) (2.x default `continue` superseded
-by 3.0). examples `/runtime` demos all three modes. Progressive / chunked
-hydration hooks are **not** shipped yet.
+by 3.0). examples `/runtime` demos the three mismatch modes. Progressive
+hydration is `when`. `Island` claims `[data-view-island]` during the parent
+hydrate and `mount`s its subtree when its own `when` arrives. The demo is
+`/hydrate`. A CSR `mount` (this examples site) paints `Island` children
+immediately. There is no directory-based island bundler.
 
 ```tsx
-import { hydrate } from "jsr:@dreamer/view/csr";
+import { hydrate, Island } from "jsr:@dreamer/view/csr";
 
 function RootView() {
-  return <div id="app">...</div>;
+  return (
+    <div id="app">
+      <h1>hydrated now</h1>
+      <Island when="visible">
+        <Chart />
+      </Island>
+    </div>
+  );
 }
 
 const container = document.getElementById("root")!;
 // 3.0: omit mismatchMode → DEV assert / prod remount
 hydrate(() => <RootView />, container /* , bindingMap */);
 // 2.x tolerant: hydrate(..., { bindings, mismatchMode: "continue" });
+// Defer the whole factory until the first pointer or key:
+// hydrate(() => <RootView />, container, { when: "interaction", mismatchMode: "continue" });
 ```
 
 ---
@@ -828,7 +843,9 @@ export function ModalDemo() {
 }
 ```
 
-- **`mount`** is optional; default **`document.body`**. It can be a node, or a getter / Signal that returns a node; when the target changes, children are unmounted from the previous container and remounted on the new one.
+- **`mount`** is optional; default **`document.body`**. It can be a node, or a
+  getter / Signal that returns a node; when the target changes, children are
+  unmounted from the previous container and remounted on the new one.
 
 ### 13.2 Imperative `createPortal` (`jsr:@dreamer/view/portal`)
 
@@ -934,7 +951,9 @@ store.setState(
 );
 ```
 
-`produce` is **not** Immer: the callback receives the live store proxy itself, not a draft copy. Mutations inside the callback write through immediately; use it to wrap several updates into one `setState`.
+`produce` is **not** Immer: the callback receives the live store proxy itself,
+not a draft copy. Mutations inside the callback write through immediately; use
+it to wrap several updates into one `setState`.
 
 ### 15.2 Tuple: `[getStore, setState]`
 
@@ -1492,8 +1511,8 @@ function ModalHost() {
 
 - **Latest [3.0.2] — 2026-11-06**:
   - **Added**: DevTools overlay **auto-mounts in DEV** (zero app calls);
-    production builds do not include overlay. `mountWithRouter` tracks the
-    Owner root under `VIEW_DEV` for the tree panel.
+    production builds do not include overlay. `mountWithRouter` tracks the Owner
+    root under `VIEW_DEV` for the tree panel.
   - Full history: **[CHANGELOG.md](./CHANGELOG.md)**.
 - Tests: **[TEST_REPORT.md](./TEST_REPORT.md)**; Chinese:
   **[../zh-CN/TEST_REPORT.md](../zh-CN/TEST_REPORT.md)**.

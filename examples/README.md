@@ -4,7 +4,7 @@
 view 包主要 API。
 
 - **路由**：由 `src/views` 扫描生成（见 `router/routers.tsx`），含
-  `/`、`/signal`、`/store`、`/control-flow`、`/boundary`、`/resource`、`/context`、`/form`、`/portal`、`/router`、`/route-guard`、`/runtime`、`/transition`、`/performance`、`/gallery`、`/layout-nested/*`
+  `/`、`/signal`、`/store`、`/control-flow`、`/boundary`、`/resource`、`/context`、`/form`、`/portal`、`/router`、`/route-guard`、`/runtime`、`/hydrate`、`/transition`、`/performance`、`/gallery`、`/layout-nested/*`
   等；未匹配走 404 兜底。
 - **模式**：**history**（路径如 `/signal`、`/runtime`），链接为
   `<a href="/path">`，由 router 拦截实现 SPA 跳转。
@@ -35,7 +35,7 @@ serve）。切换页面使用顶部导航或首页链接；在任意路由下刷
 | 4    | 表单     | createForm（`/form`）；`createSelector`+createForm 见 `/performance`                                                                               |
 | 5    | Resource | createResource（无/有 source）、Suspense、AbortSignal（fetcher `{ signal }`＋页级 abort）                                                          |
 | 6    | Context  | createContext、Provider、useContext                                                                                                                |
-| 7    | Runtime  | createRoot、render、renderToString、generateHydrationScript                                                                                        |
+| 7    | Runtime  | createRoot、render、renderToString、generateHydrationScript；`/hydrate` 为 `hydrate({ when })` 与 `Island`                                          |
 | 8    | 控制流   | `For` / `Index` / `Show` / `Switch` / `Dynamic`；手写 JSX 传 **`SignalRef`**（如 `each={items}`）或 **`() => ref.value`**，勿 `each={items.value}` |
 | —    | 其它页面 | `Portal`、`/router` 与动态段、`/route-guard`、`/transition`、`/gallery`、布局嵌套 `/layout-nested/*` 等见**顶部导航**与**首页模块卡片**            |
 

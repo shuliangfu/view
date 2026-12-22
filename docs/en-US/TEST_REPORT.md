@@ -241,16 +241,16 @@ e2e**.
 
 ## 7. Known gaps (summary)
 
-A longer historical list lives in `docs/测试覆盖缺口.md` (some path names still
-reflect v1; trust the current `tests/` tree).
+Trust the current `tests/` tree. The old v1 path list `docs/测试覆盖缺口.md` has
+been removed.
 
-| Type                                     | Notes                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------ |
-| Large CLI surfaces                       | `cli/init` etc. mainly E2E/smoke; more pure-function unit tests possible |
-| Hydration mismatch / progressive hydrate | Limited fine-grained recovery coverage                                   |
-| Coverage thresholds                      | No mandatory `deno coverage` CI floor                                    |
-| Bench as gate                            | Bench is optional; not a default CI fail                                 |
-| SSR selectors                            | Pseudo-DOM uses a **simple** CSS subset, not a full browser engine       |
+| Type                | Notes                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
+| Large CLI surfaces  | `cli/init` etc. mainly E2E/smoke; more pure-function unit tests possible                           |
+| Hydration mismatch  | Fine-grained recovery coverage is still limited; `when` / `Island` are in `island-hydrate.test.ts` |
+| Coverage thresholds | No mandatory `deno coverage` CI floor                                                              |
+| Bench as gate       | `bench-check` is in CI (`BENCH_BUDGET_PCT=300`)                                                    |
+| SSR selectors       | Pseudo-DOM uses a **simple** CSS subset, not a full browser engine                                 |
 
 ---
 
