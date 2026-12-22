@@ -424,11 +424,14 @@ const HOME_MODULES = [
     desc: "hydrate 的 when，以及兄弟 Island 的 idle / interaction",
     href: "/hydrate",
     iconKey: "island",
-    /** lg 三列在 performance（orange）正下方；sm 两列左侧是 layout（emerald），上方是 gallery（indigo） */
-    accent: "border-l-sky-500 bg-sky-500/5 dark:bg-sky-500/10",
-    accentText: "text-sky-600 dark:text-sky-400",
+    /**
+     * lg 三列在 performance（orange）正下方；sm 两列左侧是 layout（emerald），上方是 gallery（indigo）。
+     * 用与路由卡相同的 blue：这些类已在现有 tailwind 产物里，避免新色还没扫进 CSS 时白字落在白底上。
+     */
+    accent: "border-l-blue-600 bg-blue-500/5 dark:bg-blue-500/10",
+    accentText: "text-blue-600 dark:text-blue-400",
     btnClass:
-      "bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400",
+      "bg-blue-600 hover:bg-blue-500 dark:bg-blue-500 dark:hover:bg-blue-400",
   },
 ];
 
