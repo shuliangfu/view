@@ -9,14 +9,85 @@
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-22
+
+非破坏。`hydrate(fn, container)` 不传
+`when`，以及第三参仍是绑定表数组时，仍然立刻水合。
+
+### 新增
+
+- **可选的渐进水合。** `hydrate(fn, container, { when })` 接受
+  `HydrateWhen`：`"load" | "idle" | "visible" | "interaction"`。
+  - 省略、`"load"` 或其他值，都在当前调用里执行 `fn`。
+  - `"idle"` 等 `requestIdleCallback`；没有该 API 时用微任务。
+  - `"visible"` 在微任务之后用 `IntersectionObserver`
+    观察容器，便于节点先插入文档。 没有 `IntersectionObserver` 时退回 idle。
+  - `"interaction"` 在捕获阶段监听容器上的一次 `pointerdown` 或 `keydown`。
+  - 时机到达前 dispose 会取消等待，不执行 `fn`。到达之后，dispose
+    仍是原来的水合卸载。
+  - 返回值仍是 `() => void`。
+- **`Island`。** `Island({ when?, class?, children? })` 返回宿主元素。
+  - SSR 总会画出子节点，即使上一轮客户端 `hydrate` 还留着
+    `isHydrating() === true`。
+  - 父级 `hydrate` 进行时，每个岛按文档顺序认领下一个尚未使用的
+    `[data-view-island]`， 在 `when` 到达前不跑子节点。唤醒是对该宿主
+    `mount`，不是再调一次 `hydrate`。
+  - 默认
+    `"load"`，父级水合到这里就挂上。写在推迟岛内部的岛随外层一起渲染。兄弟岛各自计时。
+  - 只接受 `when`、`children`、`class`。`class` 经 `setProperty` 写到节点上。
+  - 从 `@dreamer/view` 和 `@dreamer/view/csr` 导出，类型为
+    `HydrateWhen`、`IslandProps`。
+- **示例。** `/hydrate` 演示四种时机和三块岛。首页在「示例」分组链到该页。
+- **测试。** `tests/unit/runtime/island-hydrate.test.ts`、
+  `tests/unit/reactivity/single-subscriber.test.ts`，以及 `insert.test.ts`
+  的原始值数组复用、 `transformer.test.ts` 的 `??` 折叠、`escape.test.ts` 的
+  HTML 实体 URL。
+
+### 变更
+
+- **只有一个订阅者时走直接边。** `Source.loneObserver` 与 `Observer.loneSource`
+  保存 1:1 链接。 第二个观察者或源会把这条边提升到订阅链表。effect 与 memo 的
+  `CHECK` 经 `settleUpstream` 走完 直接边再走链表。DevTools
+  的上下游计数包含直接边。
+- **订阅节点复用。** 每个观察者保留最多 16
+  个卸下的订阅节点（`EDGE_POOL_CAP`），effect 再次订阅时从池里取。
+- **原始值数组原地改文本。** 插入的数组只有字符串和数字、且长度不变时，`insert`
+  把新文本写进已有文本节点，并保留尾锚。
+- **编译器折叠静态 `??`。** `null`、`undefined`、`void ?? <jsx>` 折成该 JSX。
+  `true` 或 `false ?? <jsx>` 省略，因为 `insert` 会跳过布尔值。`0`、`""`
+  和其他字符串仍走运行时， 所以 `0 ?? <span>` 不会折成这个 span。
+- **体积基线**用 esbuild 0.27.7 于 2026-12-22 重测（minify / minify 的 gzip）：
+  主入口 41.87 / 14.77 KiB，`./reactivity` 13.77 / 4.89，`./csr` 40.07 / 14.13，
+  `./ssr` 54.44 / 17.86，`./router` 33.93 / 11.92，`./form` 7.95 / 3.13，
+  `./resource` 9.34 / 3.39。同一轮测量刷新了消费方 bundle 基线。
+
+### 修复
+
+- **用 HTML 实体藏起来的危险 URL 方案会被拒绝。** `isDangerousUrl` 先去掉 C0
+  控制字符、DEL 和零宽字符， 再最多做三遍 HTML 实体解码，然后检查
+  `javascript:`、`vbscript:` 和可执行 `data:`。
+  具名实体必须带分号。数字字符引用可以不带。`href`、`src`、`srcset` 以及其他 URL
+  属性仍走这道检查。
+- **示例 E2E 在 ubuntu-24.04 安装 Playwright 1.66.0**，与 `@dreamer/test`
+  的钉版一致（Chromium build 1259）。 Playwright 1.59.1 不提供这个浏览器构建。
+- **水合示例。** 首页卡片按钮改用样式表里已经有的蓝色类。`/hydrate` 把 visible
+  宿主放在固定高度滚动框的下沿， 每块岛只被认领一次，父级块不会画两遍。
+
+### 移除
+
+- `docs/测试覆盖缺口.md` 与
+  `docs/编译路径与运行时指南.md`。这两份文档描述的入口和覆盖缺口已经与源码不符。
+
 ## [3.1.5] - 2026-12-09
 
 ### 修复
 
-- **`view-cli upgrade` 可以安装刚发布的版本**：Deno 2.9 默认跳过 24 小时内新发布的版本。
-  升级时运行最新 setup 的命令，以及 setup 的全局安装，现在会带上 `--minimum-dependency-age=0`。
-  安装成功后改写 `~/.deno/bin` 的 view-cli wrapper，保留 `--config` 并补上同一个参数，
-  保证启动时也能解析刚发布的版本。`view-cli init` 生成的项目 `deno.json` 新增 `"minimumDependencyAge": 0`。
+- **`view-cli upgrade` 可以安装刚发布的版本**：Deno 2.9 默认跳过 24
+  小时内新发布的版本。 升级时运行最新 setup 的命令，以及 setup
+  的全局安装，现在会带上 `--minimum-dependency-age=0`。 安装成功后改写
+  `~/.deno/bin` 的 view-cli wrapper，保留 `--config` 并补上同一个参数，
+  保证启动时也能解析刚发布的版本。`view-cli init` 生成的项目 `deno.json` 新增
+  `"minimumDependencyAge": 0`。
 
 ## [3.1.4] - 2026-12-08
 

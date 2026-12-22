@@ -35,7 +35,7 @@ serve）。切换页面使用顶部导航或首页链接；在任意路由下刷
 | 4    | 表单     | createForm（`/form`）；`createSelector`+createForm 见 `/performance`                                                                               |
 | 5    | Resource | createResource（无/有 source）、Suspense、AbortSignal（fetcher `{ signal }`＋页级 abort）                                                          |
 | 6    | Context  | createContext、Provider、useContext                                                                                                                |
-| 7    | Runtime  | createRoot、render、renderToString、generateHydrationScript；`/hydrate` 为 `hydrate({ when })` 与 `Island`                                          |
+| 7    | Runtime  | createRoot、render、renderToString、generateHydrationScript；`/hydrate` 为 `hydrate({ when })` 与 `Island`                                         |
 | 8    | 控制流   | `For` / `Index` / `Show` / `Switch` / `Dynamic`；手写 JSX 传 **`SignalRef`**（如 `each={items}`）或 **`() => ref.value`**，勿 `each={items.value}` |
 | —    | 其它页面 | `Portal`、`/router` 与动态段、`/route-guard`、`/transition`、`/gallery`、布局嵌套 `/layout-nested/*` 等见**顶部导航**与**首页模块卡片**            |
 

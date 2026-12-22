@@ -40,7 +40,7 @@
    **`@dreamer/view`** entry is a **3.0 core** barrel (**no** router / form /
    Resource re-exports — see [`MIGRATION-3.0.md`](./MIGRATION-3.0.md); 2.x
    preview history: [P1-1](./P1-1-main-entry-deprecation-preview.md)). Current
-   size baseline minify ~**33.4 KiB** main vs ~**11.3 KiB** `/reactivity`;
+   size baseline minify ~**41.87 KiB** main vs ~**13.77 KiB** `/reactivity`;
    consumer `export *` vs reactivity ≈ **~3.0×** minify
    ([P0](../zh-CN/P0-基线-体积与性能.md) /
    [P0-2](./P0-2-consumer-bundle-analyze.md)).
@@ -1509,10 +1509,16 @@ function ModalHost() {
 - **3.0 planning memo** (Chinese):
   [`../zh-CN/3.0.0-规划分析.md`](../zh-CN/3.0.0-规划分析.md)
 
-- **Latest [3.0.2] — 2026-11-06**:
-  - **Added**: DevTools overlay **auto-mounts in DEV** (zero app calls);
-    production builds do not include overlay. `mountWithRouter` tracks the Owner
-    root under `VIEW_DEV` for the tree panel.
+- **Latest [3.2.0] — 2026-12-22**:
+  - **Added**: optional `hydrate` `when` (`idle` / `visible` / `interaction`)
+    and `Island`. Omitting `when` still hydrates immediately. Examples:
+    `/hydrate`.
+  - **Changed**: 1:1 subscriptions are a direct edge, effect re-runs reuse up to
+    16 subscription nodes, primitive arrays update text in place, and the
+    compiler folds static `??`. Minify baseline: main 41.87 KiB, reactivity
+    13.77 KiB.
+  - **Fixed**: `javascript:` hidden by HTML entities is rejected. Examples E2E
+    installs Playwright 1.66.0.
   - Full history: **[CHANGELOG.md](./CHANGELOG.md)**.
 - Tests: **[TEST_REPORT.md](./TEST_REPORT.md)**; Chinese:
   **[../zh-CN/TEST_REPORT.md](../zh-CN/TEST_REPORT.md)**.

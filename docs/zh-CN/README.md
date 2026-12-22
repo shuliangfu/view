@@ -40,7 +40,7 @@
    **`@dreamer/view`** 为 **3.0 核心** barrel（**不再** re-export
    路由／表单／Resource；见 [`MIGRATION-3.0.md`](./MIGRATION-3.0.md)；2.x
    预告史： [P1-1](./P1-1-main-entry-deprecation-preview.md)）。当前 size 基线
-   minify：主入口约 **33.4 KiB**，`/reactivity` 约 **11.3 KiB**；消费方
+   minify：主入口约 **41.87 KiB**，`/reactivity` 约 **13.77 KiB**；消费方
    `export *` 相对 reactivity 约 **~3.0×** minify（详见
    [P0 基线](./P0-基线-体积与性能.md)／
    [P0-2](./P0-2-consumer-bundle-analyze.md)）。
@@ -1460,7 +1460,12 @@ function ModalHost() {
   组件作者指南**（Memo／ref／订阅边界）：[P0-4-component-author-guide.md](./P0-4-component-author-guide.md)／[../en-US/P0-4-component-author-guide.md](../en-US/P0-4-component-author-guide.md)
 - **3.0 规划备忘**：[3.0.0-规划分析.md](./3.0.0-规划分析.md)
 
-- **当前版本 [3.0.2] — 2026-11-06**：
-  - **新增**：DEV 下 DevTools 浮标**自动挂载**（业务零调用）；生产构建不含
-    overlay。 `mountWithRouter` 在 `VIEW_DEV` 下跟踪 Owner 根供树面板使用。
+- **当前版本 [3.2.0] — 2026-12-22**：
+  - **新增**：可选的 `hydrate` `when`（`idle` / `visible` / `interaction`）和
+    `Island`。不传 `when` 仍立刻水合。示例：`/hydrate`。
+  - **变更**：一对一订阅走直接边，effect 重跑复用最多 16
+    个订阅节点，原始值数组原地改文本， 编译器折叠静态 `??`。minify 基线：主入口
+    41.87 KiB，reactivity 13.77 KiB。
+  - **修复**：用 HTML 实体藏起的 `javascript:` 会被拒绝。示例 E2E 安装
+    Playwright 1.66.0。
   - 完整历史：**[CHANGELOG.md](./CHANGELOG.md)**。

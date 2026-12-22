@@ -128,8 +128,14 @@ async function ensureDevEntryWrapper(
   // so esbuild still emits /main.js for index.html.
   const base = basename(outFile, ".js") || "main";
   const wrapperPath = join(cacheDir, `${base}.ts`);
-  const relAuto = relative(dirname(wrapperPath), autoMountAbs).replace(/\\/g, "/");
-  const relUser = relative(dirname(wrapperPath), userEntryAbs).replace(/\\/g, "/");
+  const relAuto = relative(dirname(wrapperPath), autoMountAbs).replace(
+    /\\/g,
+    "/",
+  );
+  const relUser = relative(dirname(wrapperPath), userEntryAbs).replace(
+    /\\/g,
+    "/",
+  );
   const spec = (rel: string) =>
     JSON.stringify(rel.startsWith(".") ? rel : `./${rel}`);
   const content =

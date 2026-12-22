@@ -78,13 +78,15 @@ export function lazy<T>(
     if (!resource) {
       // 资源挂在 lazy factory 上，不能绑到第一次渲染的 Owner：
       // Suspense fallback 会 cleanNode 子树，若在此 abort 则永远加载不完。
-      resource = runWithOwner(null, () =>
-        createResource<((props: T) => any)>(async () => {
-          if (Component) return Component;
-          const mod = await loader();
-          Component = mod.default;
-          return Component;
-        })
+      resource = runWithOwner(
+        null,
+        () =>
+          createResource<((props: T) => any)>(async () => {
+            if (Component) return Component;
+            const mod = await loader();
+            Component = mod.default;
+            return Component;
+          }),
       );
     }
 

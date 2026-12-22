@@ -10,16 +10,102 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-22
+
+Non-breaking. `hydrate(fn, container)` with no `when`, and a bindings array as
+the third argument, still run immediately.
+
+### Added
+
+- **Optional progressive hydration.** `hydrate(fn, container, { when })` takes
+  `HydrateWhen`: `"load" | "idle" | "visible" | "interaction"`.
+  - Omitted, `"load"`, or any other value runs `fn` in the current call.
+  - `"idle"` waits for `requestIdleCallback`, or a microtask when that API is
+    missing.
+  - `"visible"` observes the container with `IntersectionObserver` after a
+    microtask, so the node can be inserted first. Without `IntersectionObserver`
+    it falls back to idle.
+  - `"interaction"` listens once, in the capture phase, for `pointerdown` and
+    `keydown` on the container.
+  - Dispose before that moment cancels the wait and does not run `fn`. After it
+    fires, dispose is the normal hydration dispose.
+  - The return value is still `() => void`.
+- **`Island`.** `Island({ when?, class?, children? })` returns the host element.
+  - SSR always paints the children, including when an earlier client `hydrate`
+    left `isHydrating()` true.
+  - During a parent `hydrate`, each island claims the next unused
+    `[data-view-island]` in document order and does not run its children until
+    `when`. Waking calls `mount` on that host. It does not call `hydrate` again.
+  - `"load"` is the default and mounts during the parent hydrate. An island
+    nested inside a deferred island renders with the outer one. Sibling islands
+    keep their own timing.
+  - Only `when`, `children`, and `class` are accepted. `class` is written with
+    `setProperty`.
+  - Exported from `@dreamer/view` and `@dreamer/view/csr`, with types
+    `HydrateWhen` and `IslandProps`.
+- **Examples.** `/hydrate` shows the four timings and three islands. The home
+  page links to it under 示例.
+- **Tests.** `tests/unit/runtime/island-hydrate.test.ts`,
+  `tests/unit/reactivity/single-subscriber.test.ts`, primitive-array reuse in
+  `tests/unit/runtime/insert.test.ts`, `??` folding in
+  `tests/unit/compiler/transformer.test.ts`, and HTML-entity URL cases in
+  `tests/unit/utils/escape.test.ts`.
+
+### Changed
+
+- **A single subscriber is a direct edge.** `Source.loneObserver` and
+  `Observer.loneSource` store a 1:1 link. A second observer or source promotes
+  that edge onto the subscription list. Effect and memo `CHECK` walks use
+  `settleUpstream`, which handles the lone edge and then the list. DevTools
+  upstream and downstream counts include lone edges.
+- **Subscription nodes are reused.** Each observer keeps a pool of up to 16
+  detached subscription nodes (`EDGE_POOL_CAP`) and takes from it when an effect
+  subscribes again.
+- **Primitive arrays update text in place.** When an inserted array is only
+  strings and numbers and the length is unchanged, `insert` writes the new text
+  into the existing text nodes and keeps the end anchor.
+- **The compiler folds static `??`.** `null`, `undefined`, or `void ?? <jsx>`
+  becomes that JSX. `true` or `false ?? <jsx>` is omitted, because `insert`
+  skips booleans. `0`, `""`, and other strings stay runtime, so `0 ?? <span>` is
+  not folded to the span.
+- **Size baseline** refreshed with esbuild 0.27.7 on 2026-12-22 (minify / gzip
+  of minify): main 41.87 / 14.77 KiB, `./reactivity` 13.77 / 4.89, `./csr` 40.07
+  / 14.13, `./ssr` 54.44 / 17.86, `./router` 33.93 / 11.92, `./form` 7.95 /
+  3.13, `./resource` 9.34 / 3.39. The consumer-bundle baseline was refreshed in
+  the same measurement.
+
+### Fixed
+
+- **Dangerous URL schemes hidden by HTML entities are rejected.**
+  `isDangerousUrl` strips C0 controls, DEL, and zero-width characters, then
+  decodes up to three passes of HTML entities before the `javascript:`,
+  `vbscript:`, and executable `data:` check. Named entities require a semicolon.
+  Numeric character references may omit it. `href`, `src`, `srcset`, and the
+  other URL attributes still go through this check.
+- **Examples E2E installs Playwright 1.66.0** on ubuntu-24.04, the same pin as
+  `@dreamer/test` (Chromium build 1259). Playwright 1.59.1 does not ship that
+  browser build.
+- **Hydrate example.** The home-card button uses blue utilities already present
+  in the served stylesheet. On `/hydrate`, the visible host sits below the fold
+  of a fixed-height scroller, and each island is claimed once so the parent
+  block is not painted twice.
+
+### Removed
+
+- `docs/测试覆盖缺口.md` and `docs/编译路径与运行时指南.md`. They described
+  entry points and coverage gaps that no longer match the source.
+
 ## [3.1.5] - 2026-12-09
 
 ### Fixed
 
-- **`view-cli upgrade` can install a freshly published version**: Deno 2.9 skips versions
-  published within the last 24 hours by default. The command that runs the latest setup during
-  upgrade, and setup's global install, now pass `--minimum-dependency-age=0`. After a successful
-  install, the view-cli wrapper in `~/.deno/bin` is rewritten to keep `--config` and add the same
-  flag, so startup can resolve a freshly published version too. The project `deno.json` generated
-  by `view-cli init` now sets `"minimumDependencyAge": 0`.
+- **`view-cli upgrade` can install a freshly published version**: Deno 2.9 skips
+  versions published within the last 24 hours by default. The command that runs
+  the latest setup during upgrade, and setup's global install, now pass
+  `--minimum-dependency-age=0`. After a successful install, the view-cli wrapper
+  in `~/.deno/bin` is rewritten to keep `--config` and add the same flag, so
+  startup can resolve a freshly published version too. The project `deno.json`
+  generated by `view-cli init` now sets `"minimumDependencyAge": 0`.
 
 ## [3.1.4] - 2026-12-08
 

@@ -4,8 +4,8 @@
 > is a **core** barrel (**no** router / form / Resource re-exports). Migrate
 > with [`MIGRATION-3.0.md`](./MIGRATION-3.0.md). This page remains the **2.x
 > preview** record (why subpaths, IDE `@deprecated` hint). Size numbers below
-> are the **2.x snapshot**; current baselines are ~**33.4 KiB** main / ~**11.3
-> KiB** `/reactivity`.
+> are the **2.x snapshot**; current baselines are ~**41.87 KiB** main / ~**13.77
+> KiB** `/reactivity` (3.2.0, measured 2026-12-22).
 
 | Item                               | Value                                                                                                                                         |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

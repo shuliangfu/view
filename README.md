@@ -41,7 +41,7 @@
    Resource re-exports — see
    [`MIGRATION-3.0.md`](./docs/en-US/MIGRATION-3.0.md); 2.x preview history:
    [P1-1](./docs/en-US/P1-1-main-entry-deprecation-preview.md)). Current size
-   baseline minify ~**33.4 KiB** main vs ~**11.3 KiB** `/reactivity`; consumer
+   baseline minify ~**41.87 KiB** main vs ~**13.77 KiB** `/reactivity`; consumer
    `export *` vs reactivity ≈ **~3.0×** minify
    ([P0](./docs/zh-CN/P0-基线-体积与性能.md) /
    [P0-2](./docs/en-US/P0-2-consumer-bundle-analyze.md)).
@@ -110,7 +110,7 @@ npx jsr add @dreamer/view
 | `jsr:@dreamer/view/jsx-dev-runtime`  | Dev JSX entry (same source as jsx-runtime; satisfies bundlers that resolve `jsxDEV`)                                                                        |
 | `jsr:@dreamer/view/portal`           | **`createPortal` only** (optional split import)                                                                                                             |
 | `jsr:@dreamer/view/compiler`         | **`compileSource` / `transformJSX`**, etc.                                                                                                                  |
-| `jsr:@dreamer/view/escape`           | **`escapeForAttr` / `escapeForText`** plus URL / style / script sanitizers (SSR compiler output should import from here to avoid the main barrel)            |
+| `jsr:@dreamer/view/escape`           | **`escapeForAttr` / `escapeForText`** plus URL / style / script sanitizers (SSR compiler output should import from here to avoid the main barrel)           |
 | `jsr:@dreamer/view/optimize`         | **`optimize` / `createOptimizePlugin`** (build-time string compression, etc.)                                                                               |
 | `jsr:@dreamer/view/ssr`              | **`renderToString` / `renderToStringAsync` / `renderToStream`**, `generateHydrationScript`, and SSR helpers                                                 |
 | `jsr:@dreamer/view/reactivity`       | **Signal / Effect / Memo / Owner / Store / Context** + convenience **`batch`** re-export (no router/form; better tree-shake)                                |
@@ -829,7 +829,9 @@ export function ModalDemo() {
 }
 ```
 
-- **`mount`** is optional; default **`document.body`**. It can be a node, or a getter / Signal that returns a node; when the target changes, children are unmounted from the previous container and remounted on the new one.
+- **`mount`** is optional; default **`document.body`**. It can be a node, or a
+  getter / Signal that returns a node; when the target changes, children are
+  unmounted from the previous container and remounted on the new one.
 
 ### 13.2 Imperative `createPortal` (`jsr:@dreamer/view/portal`)
 
@@ -935,7 +937,9 @@ store.setState(
 );
 ```
 
-`produce` is **not** Immer: the callback receives the live store proxy itself, not a draft copy. Mutations inside the callback write through immediately; use it to wrap several updates into one `setState`.
+`produce` is **not** Immer: the callback receives the live store proxy itself,
+not a draft copy. Mutations inside the callback write through immediately; use
+it to wrap several updates into one `setState`.
 
 ### 15.2 Tuple: `[getStore, setState]`
 
@@ -1493,10 +1497,16 @@ function ModalHost() {
 - **3.0 planning memo** (Chinese):
   [`docs/zh-CN/3.0.0-规划分析.md`](./docs/zh-CN/3.0.0-规划分析.md)
 
-- **Latest [3.0.2] — 2026-11-06**:
-  - **Added**: DevTools overlay **auto-mounts in DEV** (zero app calls);
-    production builds do not include overlay. `mountWithRouter` tracks the
-    Owner root under `VIEW_DEV` for the tree panel.
+- **Latest [3.2.0] — 2026-12-22**:
+  - **Added**: optional `hydrate` `when` (`idle` / `visible` / `interaction`)
+    and `Island`. Omitting `when` still hydrates immediately. Examples:
+    `/hydrate`.
+  - **Changed**: 1:1 subscriptions are a direct edge, effect re-runs reuse up to
+    16 subscription nodes, primitive arrays update text in place, and the
+    compiler folds static `??`. Minify baseline: main 41.87 KiB, reactivity
+    13.77 KiB.
+  - **Fixed**: `javascript:` hidden by HTML entities is rejected. Examples E2E
+    installs Playwright 1.66.0.
   - Full history: **[docs/en-US/CHANGELOG.md](./docs/en-US/CHANGELOG.md)**.
 - Tests: **[docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md)**; Chinese:
   **[docs/zh-CN/TEST_REPORT.md](./docs/zh-CN/TEST_REPORT.md)**.

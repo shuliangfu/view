@@ -88,8 +88,7 @@ export function mountWithRouter(
       }
     }
 
-    const viewDev =
-      (globalThis as { VIEW_DEV?: boolean }).VIEW_DEV === true;
+    const viewDev = (globalThis as { VIEW_DEV?: boolean }).VIEW_DEV === true;
     const createRootTracked =
       (globalThis as { __VIEW_CREATE_ROOT_TRACKED__?: CreateRootTracked })
         .__VIEW_CREATE_ROOT_TRACKED__;
