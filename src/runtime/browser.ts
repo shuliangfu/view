@@ -14,6 +14,7 @@
  */
 
 import { createRoot } from "../reactivity/owner.ts";
+import { normalizeHydrateWhen, scheduleWhen } from "./hydrate-schedule.ts";
 import { insert } from "./insert.ts";
 
 type TrackedRootFactory = <T>(fn: (dispose: () => void) => T) => T;
@@ -138,52 +139,84 @@ function resolveHydrateBindings(
  *   - `mismatchMode: "continue"`：旧 2.x 容忍错位行为（须显式）
  *   - `mismatchMode: "assert"`：绑定失败抛错
  *   - `mismatchMode: "remount"`：清空容器后按 CSR 重挂（放弃 SSR 节点复用）
- * @returns dispose；remount 时卸载会清空容器（与 mount 一致）
+ *   - `when`：省略或 `load` 立刻水合；`idle` / `visible` / `interaction` 整段推迟
+ * @returns dispose；推迟尚未触发时取消等待。remount 时卸载会清空容器（与 mount 一致）
  */
 export function hydrate(
   fn: () => any,
   container: Node,
   bindingsOrOptions: [number[], string][] | HydrateOptions = [],
 ): () => void {
-  return adoptContainerDispose(container, () =>
-    runInRoot((dispose) => {
+  const when = readHydrateWhen(bindingsOrOptions);
+  return adoptContainerDispose(container, () => {
+    if (when === "load") return startHydrate(fn, container, bindingsOrOptions);
+    let inner: (() => void) | null = null;
+    const cancel = scheduleWhen(when, container, () => {
+      inner = startHydrate(fn, container, bindingsOrOptions);
+    });
+    return () => {
+      cancel();
+      inner?.();
+    };
+  });
+}
+
+function readHydrateWhen(
+  bindingsOrOptions: [number[], string][] | HydrateOptions,
+): ReturnType<typeof normalizeHydrateWhen> {
+  if (
+    bindingsOrOptions != null && !Array.isArray(bindingsOrOptions) &&
+    typeof bindingsOrOptions === "object"
+  ) {
+    return normalizeHydrateWhen(bindingsOrOptions.when);
+  }
+  return "load";
+}
+
+/** 立刻走绑定表、`fn` 和 `insert`。调用方负责容器级 dispose 包装。 */
+function startHydrate(
+  fn: () => any,
+  container: Node,
+  bindingsOrOptions: [number[], string][] | HydrateOptions,
+): () => void {
+  return runInRoot((dispose) => {
+    stopHydration();
+
+    const { bindings, options } = resolveHydrateBindings(bindingsOrOptions);
+    const mode = resolveMismatchMode(options);
+
+    try {
+      internalHydrate(container, bindings, options);
+    } catch (err) {
+      // assert 模式：结束水合上下文后抛出
       stopHydration();
+      throw err;
+    }
 
-      const { bindings, options } = resolveHydrateBindings(bindingsOrOptions);
-      const mode = resolveMismatchMode(options);
-
-      try {
-        internalHydrate(container, bindings, options);
-      } catch (err) {
-        // assert 模式：结束水合上下文后抛出
-        stopHydration();
-        throw err;
+    const mismatches = getHydrationMismatches();
+    if (mode === "remount" && mismatches.length > 0) {
+      // 放弃绑定表与 SSR DOM，退回 CSR 挂载语义
+      stopHydration();
+      if (options.warnMismatch !== false) {
+        console.warn(
+          `[@dreamer/view] hydration remount: ${mismatches.length} mismatch(es), falling back to CSR mount`,
+        );
       }
-
-      const mismatches = getHydrationMismatches();
-      if (mode === "remount" && mismatches.length > 0) {
-        // 放弃绑定表与 SSR DOM，退回 CSR 挂载语义
-        stopHydration();
-        if (options.warnMismatch !== false) {
-          console.warn(
-            `[@dreamer/view] hydration remount: ${mismatches.length} mismatch(es), falling back to CSR mount`,
-          );
-        }
-        clearContainerChildren(container);
-        uncloakContainer(container);
-        const content = fn();
-        insert(container, content);
-        return () => {
-          dispose();
-          clearContainerChildren(container);
-        };
-      }
-
+      clearContainerChildren(container);
       uncloakContainer(container);
       const content = fn();
       insert(container, content);
+      return () => {
+        dispose();
+        clearContainerChildren(container);
+      };
+    }
 
-      // continue／assert 成功路径：保留容器内 SSR 节点；仅 dispose Owner
-      return dispose;
-    }));
+    uncloakContainer(container);
+    const content = fn();
+    insert(container, content);
+
+    // continue／assert 成功路径：保留容器内 SSR 节点；仅 dispose Owner
+    return dispose;
+  });
 }

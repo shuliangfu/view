@@ -14,6 +14,7 @@
  * internalHydrate(rootElement, bindings, { warnMismatch: true })
  */
 
+import type { HydrateWhen } from "./hydrate-schedule.ts";
 import { walk } from "./template.ts";
 
 /**
@@ -23,6 +24,10 @@ export interface HydrationContext {
   bindingMap: Map<string, Node>;
   active: boolean;
   mismatches: HydrationMismatch[];
+  /** 本次 `internalHydrate` 的根，岛屿只在这棵子树里认领已有节点。 */
+  root: Node;
+  /** 本轮已经交给 `Island` 的宿主，避免两个岛抢同一个节点。 */
+  claimedIslands: Set<Element>;
 }
 
 /** 单条绑定路径解析失败信息 */
@@ -62,6 +67,11 @@ export interface HydrateOptions {
    * - `remount`：不在此 throw；由 `hydrate` 清空容器并 CSR 重挂
    */
   mismatchMode?: HydrationMismatchMode;
+  /**
+   * 何时执行这次水合。省略或 `load` 为立刻（与 3.1 相同）。
+   * `idle` / `visible` / `interaction` 把整段 `fn` 推迟到对应时机。
+   */
+  when?: HydrateWhen;
 }
 
 let hydrationContext: HydrationContext | null = null;
@@ -148,6 +158,8 @@ export function internalHydrate(
     bindingMap: map,
     active: true,
     mismatches,
+    root,
+    claimedIslands: new Set(),
   };
 
   if (mode === "assert" && mismatches.length > 0) {
@@ -187,4 +199,26 @@ export function isHydrating(): boolean {
  */
 export function getHydrationMismatches(): readonly HydrationMismatch[] {
   return hydrationContext?.mismatches ?? [];
+}
+
+const ISLAND_SELECTOR = "[data-view-island]";
+
+/**
+ * 在当前水合根里按文档顺序认领下一个尚未使用的岛屿宿主。
+ * 不在水合中、或宿主已经领完时返回 `null`（调用方新建节点）。
+ */
+export function claimHydrationIsland(): HTMLElement | null {
+  const ctx = hydrationContext;
+  if (!ctx?.active) return null;
+  const root = ctx.root;
+  if (root.nodeType !== 1 && root.nodeType !== 11) return null;
+  const nodes = (root as Element).querySelectorAll(ISLAND_SELECTOR);
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    if (!(el instanceof HTMLElement)) continue;
+    if (ctx.claimedIslands.has(el)) continue;
+    ctx.claimedIslands.add(el);
+    return el;
+  }
+  return null;
 }

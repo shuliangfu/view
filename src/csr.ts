@@ -42,6 +42,8 @@ export { Priority, scheduleTask } from "./scheduler/priority.ts";
 
 // Browser / DOM runtime
 export { hydrate, mount } from "./runtime/browser.ts";
+export { Island } from "./runtime/island.ts";
+export type { HydrateWhen, IslandProps } from "./runtime/island.ts";
 export type {
   HydrateOptions,
   HydrationMismatchMode,

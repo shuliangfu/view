@@ -76,16 +76,9 @@ R1）。
 
 ## 3. 渐进／分片水合
 
-框架分析与 3.0 备忘中的「渐进／路由级 hydrate」仍是
-**产品方向**，**当前运行时没有**独立的分片／渐进水合钩子（无
-`hydrateIsland`／调度分片 API）。
+渐进水合是 `hydrate(fn, el, { when })`：`idle`／`visible`／`interaction` 推迟整段 `fn`，省略仍是立刻。岛屿是 `Island`：父级水合时认领 `[data-view-island]`，到 `when` 才 `mount` 子树。没有按目录生成岛的打包器。
 
-本刀因此：
-
-- **不**伪造未实现的分片 API；
-- 以 **`mismatchMode` 显式 opt-in** + examples `/runtime` 演示 + 单测锁默认
-  `continue` 作为可测试点；
-- 分片水合另开刀（与 dweb Hybrid 黄金路径绑定后再做）。
+本刀（2.x pilot）本身只做了 `mismatchMode`。`when` 与 `Island` 是后来加在运行时上的，省略 `when` 时水合仍立刻执行。
 
 ---
 

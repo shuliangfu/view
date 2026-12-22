@@ -79,17 +79,10 @@ candidate; planning memo R1).
 
 ## 3. Progressive / chunked hydration
 
-“Progressive / route-level hydrate” remains a **product direction** in the
-analysis / 3.0 memo. The runtime **does not** yet expose chunk / progressive
-hooks (no `hydrateIsland` / scheduled chunk API).
-
-This knife therefore:
-
-- does **not** invent unfinished chunk APIs;
-- uses **explicit `mismatchMode` opt-in** + the examples `/runtime` demo + unit
-  tests that lock default `continue` as the measurable pilot;
-- leaves real progressive hydration for a later knife (tied to the dweb Hybrid
-  golden path).
+This 2.x pilot only added `mismatchMode`. The runtime later gained
+`hydrate(fn, el, { when })` (`idle` / `visible` / `interaction`; omitted still
+runs immediately) and `Island`, which claims `[data-view-island]` and `mount`s
+that subtree when `when` arrives. There is no directory-based island bundler.
 
 ---
 

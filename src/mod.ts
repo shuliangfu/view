@@ -84,6 +84,8 @@ export { isSignal, readAccessor, unwrap } from "./runtime/utils.ts";
 export * from "./runtime/control-flow.ts";
 export * from "./runtime/hmr.ts";
 export * from "./runtime/hydration.ts";
+export { Island } from "./runtime/island.ts";
+export type { HydrateWhen, IslandProps } from "./runtime/island.ts";
 export * from "./runtime/insert.ts";
 export { setAttribute, setProperty, spread } from "./runtime/props.ts";
 export { escapeForAttr, escapeForText } from "./utils/escape.ts";
