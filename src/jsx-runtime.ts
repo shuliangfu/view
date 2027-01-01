@@ -124,7 +124,9 @@ function jsxDevHook(
  * 将 JSX 元素编译为延迟求值的 {@link VNode}（Thunk）：执行时才创建 Owner、插入 DOM。
  * @param type 标签名字符串或组件函数
  * @param props 元素/组件属性（含 `children`、`ref` 等）
- * @param _key React 风格 key（当前运行时未用，保留签名兼容）
+ * @param key 自动 JSX 把 `key={...}` 放在第三参，不放进 props。
+ * `For` / `Index` 的 `key` 是行键函数，必须写回 props，否则每次更新整表重建。
+ * 字符串 key 仍只作元素身份，不写进 props。
  * @returns `() => ...` 形态的虚拟节点
  */
 export function jsx(
@@ -132,7 +134,7 @@ export function jsx(
   // 与 `JSXElementType` 中组件 props 一致，保留宽泛以便传入各组件声明的 props
   // deno-lint-ignore no-explicit-any
   props: any,
-  _key?: string | number | null,
+  key?: unknown,
 ): VNode {
   const devDom = captureOwnerDom();
   // 返回一个 Thunk (延迟评估函数)
@@ -143,6 +145,14 @@ export function jsx(
     if (typeof type === "function") {
       // DEV：自动 noteComponentSetup（具名／displayName）；生产无钩子则 no-op
       jsxDevHook(type as (...args: never[]) => unknown);
+
+      // 自动 JSX：`<For key={fn}>` 的 fn 在第三参。写回 props 后键控列表才能复用旧行。
+      if (
+        typeof key === "function" && props != null &&
+        typeof props === "object" && props.key == null
+      ) {
+        props.key = key;
+      }
 
       // props 上 Signal／Signal-of-object：与 Context Proxy 对齐，急切
       // `{props.user.name}` 在 setup untrack 下仍细粒度（__VIEW_SIGNAL thunk）

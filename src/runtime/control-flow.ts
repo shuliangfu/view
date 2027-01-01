@@ -43,7 +43,7 @@ import {
   type Owner,
   runWithOwner,
 } from "../reactivity/owner.ts";
-import { createSignal } from "../reactivity/signal.ts";
+import { createSignal, untrack } from "../reactivity/signal.ts";
 import { batch } from "../scheduler/batch.ts";
 import {
   type InsertCurrent,
@@ -302,9 +302,19 @@ function createKeyedListRow<T>(
       const item = getItem();
       const parent = end.parentNode;
       if (!parent) return;
+      // 同步读 index() 不能订到本 effect，否则纯重排会拆掉已有行。
+      // children 返回之后（JSX / insert）再读 index()，订到内层 effect，只更新那一块。
+      let building = true;
+      const readIndex = () => (building ? untrack(getIdx) : getIdx());
+      let content: JSXRenderable;
+      try {
+        content = props.children(item, readIndex);
+      } finally {
+        building = false;
+      }
       insertCurrent = insert(
         parent,
-        props.children(item, getIdx),
+        content,
         insertCurrent,
         end,
       );

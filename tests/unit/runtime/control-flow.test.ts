@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@dreamer/test";
 import { createSignal, For, Index, Match, Show, Switch } from "@dreamer/view";
 import { flushPendingSync } from "../../../src/scheduler/batch.ts";
+import { insert } from "../../../src/runtime/insert.ts";
 import { jsx } from "@dreamer/view/jsx-runtime";
 import "../dom-setup.ts";
 
@@ -187,6 +188,82 @@ describe("runtime/control-flow", () => {
     await Promise.resolve();
     expect(parent.textContent).toBe("static-true");
   });
+
+  it("jsx 第三参的 key 函数要交给 For，追加时旧节点不重建", () => {
+    const a = { id: "a" };
+    const b = { id: "b" };
+    const [list, setList] = createSignal([a, b]);
+    const parent = document.createElement("div");
+    const vnode = jsx(
+      For,
+      {
+        each: () => list(),
+        children: (item: { id: string }) => {
+          const span = document.createElement("span");
+          span.dataset.id = item.id;
+          span.textContent = item.id;
+          return span;
+        },
+      },
+      (item: { id: string }) => item.id,
+    );
+    parent.appendChild(vnode() as Node);
+    flushPendingSync();
+
+    const elA = parent.querySelector('[data-id="a"]');
+    const elB = parent.querySelector('[data-id="b"]');
+    expect(elA && elB).toBeTruthy();
+
+    setList([...list(), { id: "c" }]);
+    flushPendingSync();
+
+    expect(parent.querySelector('[data-id="a"]')).toBe(elA);
+    expect(parent.querySelector('[data-id="b"]')).toBe(elB);
+    expect(parent.querySelector('[data-id="c"]')).toBeTruthy();
+    expect(parent.textContent).toBe("abc");
+  }, { sanitizeOps: false, sanitizeResources: false });
+
+  it("For + key：同步读 index 后重排不拆行，insert 里的 index 仍会更新", () => {
+    const a = { id: "a" };
+    const b = { id: "b" };
+    const [list, setList] = createSignal([a, b]);
+    const parent = document.createElement("div");
+    const fragment = For<{ id: string }>({
+      each: () => list(),
+      key: (item) => item.id,
+      children: (item, index) => {
+        const span = document.createElement("span");
+        span.dataset.id = item.id;
+        // 与 List 一样在行函数里同步读下标。这一读不能让重排拆掉节点。
+        span.dataset.sync = String(index());
+        return () => {
+          insert(span, () => String(index()));
+          return span;
+        };
+      },
+    });
+    parent.appendChild(fragment);
+    flushPendingSync();
+
+    const elA = parent.querySelector('[data-id="a"]') as HTMLElement;
+    const elB = parent.querySelector('[data-id="b"]') as HTMLElement;
+    expect(elA.dataset.sync).toBe("0");
+    expect(elB.dataset.sync).toBe("1");
+    expect(elA.textContent).toBe("0");
+    expect(elB.textContent).toBe("1");
+
+    setList([b, a]);
+    flushPendingSync();
+
+    expect(parent.querySelector('[data-id="a"]')).toBe(elA);
+    expect(parent.querySelector('[data-id="b"]')).toBe(elB);
+    expect(elA.dataset.sync).toBe("0");
+    expect(elB.dataset.sync).toBe("1");
+    expect(parent.children[0]).toBe(elB);
+    expect(parent.children[1]).toBe(elA);
+    expect(elB.textContent).toBe("0");
+    expect(elA.textContent).toBe("1");
+  }, { sanitizeOps: false, sanitizeResources: false });
 
   it("For + key：反转/洗牌后节点身份保持且顺序正确（LIS 重排）", async () => {
     const items = ["a", "b", "c", "d", "e"].map((id) => ({
