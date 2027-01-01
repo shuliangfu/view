@@ -9,6 +9,19 @@
 
 ## [Unreleased]
 
+## [3.2.1] - 2027-01-01
+
+### 修复
+
+- **`jsx` 第三参里的函数 key 会写回 props。** 自动 JSX
+  把这个函数放在第三参，而不是 props 上。`jsx`、`jsxs`、`jsxDEV` 仅在
+  `props.key` 为空时把它抄到 `props.key`，于是 `For`
+  复用已有行，而不是整表拆掉重建。字符串或数字形式的身份 key 不会写到 props
+  上。宿主元素仍然不会带 `key` 属性。
+- **有 key 的行在构建期间不订阅 `index()`。** `createKeyedListRow` 执行
+  `children()` 时无追踪地读取下标。行建好之后，内部 effect 再读 `index()`
+  才会订阅，所以列表重排时节点保持不变。
+
 ## [3.2.0] - 2026-12-22
 
 非破坏。`hydrate(fn, container)` 不传

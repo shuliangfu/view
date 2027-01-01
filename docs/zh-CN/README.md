@@ -1460,12 +1460,8 @@ function ModalHost() {
   组件作者指南**（Memo／ref／订阅边界）：[P0-4-component-author-guide.md](./P0-4-component-author-guide.md)／[../en-US/P0-4-component-author-guide.md](../en-US/P0-4-component-author-guide.md)
 - **3.0 规划备忘**：[3.0.0-规划分析.md](./3.0.0-规划分析.md)
 
-- **当前版本 [3.2.0] — 2026-12-22**：
-  - **新增**：可选的 `hydrate` `when`（`idle` / `visible` / `interaction`）和
-    `Island`。不传 `when` 仍立刻水合。示例：`/hydrate`。
-  - **变更**：一对一订阅走直接边，effect 重跑复用最多 16
-    个订阅节点，原始值数组原地改文本， 编译器折叠静态 `??`。minify 基线：主入口
-    41.87 KiB，reactivity 13.77 KiB。
-  - **修复**：用 HTML 实体藏起的 `javascript:` 会被拒绝。示例 E2E 安装
-    Playwright 1.66.0。
+- **当前版本 [3.2.1] — 2027-01-01**：
+  - **修复**：`jsx` 在 `props.key` 为空时，把第三参里的函数 key 抄到 props 上，
+    `For` 因此复用已有行。有 key 的行在构建期间不订阅
+    `index()`，重排后节点保持不变。
   - 完整历史：**[CHANGELOG.md](./CHANGELOG.md)**。

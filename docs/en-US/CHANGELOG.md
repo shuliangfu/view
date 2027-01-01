@@ -10,6 +10,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [3.2.1] - 2027-01-01
+
+### Fixed
+
+- **A function key passed as the third argument of `jsx` is written onto
+  props.** Automatic JSX puts that function in the third argument, not on
+  `props`. `jsx`, `jsxs`, and `jsxDEV` copy it to `props.key` only when
+  `props.key` is missing, so `For` reuses existing rows instead of rebuilding
+  the list. A string or number identity key is left off props. Host elements
+  still do not receive a `key` attribute.
+- **A keyed row does not subscribe to `index()` while it is built.**
+  `createKeyedListRow` reads the index without tracking during `children()`. A
+  later read inside the row subscribes only the inner effect, so a reorder keeps
+  the same nodes.
+
 ## [3.2.0] - 2026-12-22
 
 Non-breaking. `hydrate(fn, container)` with no `when`, and a bindings array as

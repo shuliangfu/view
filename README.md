@@ -1497,16 +1497,10 @@ function ModalHost() {
 - **3.0 planning memo** (Chinese):
   [`docs/zh-CN/3.0.0-规划分析.md`](./docs/zh-CN/3.0.0-规划分析.md)
 
-- **Latest [3.2.0] — 2026-12-22**:
-  - **Added**: optional `hydrate` `when` (`idle` / `visible` / `interaction`)
-    and `Island`. Omitting `when` still hydrates immediately. Examples:
-    `/hydrate`.
-  - **Changed**: 1:1 subscriptions are a direct edge, effect re-runs reuse up to
-    16 subscription nodes, primitive arrays update text in place, and the
-    compiler folds static `??`. Minify baseline: main 41.87 KiB, reactivity
-    13.77 KiB.
-  - **Fixed**: `javascript:` hidden by HTML entities is rejected. Examples E2E
-    installs Playwright 1.66.0.
+- **Latest [3.2.1] — 2027-01-01**:
+  - **Fixed**: `jsx` copies a function key from its third argument onto props
+    when `props.key` is missing, so `For` reuses rows. A keyed row does not
+    subscribe to `index()` while it is built, so a reorder keeps the same nodes.
   - Full history: **[docs/en-US/CHANGELOG.md](./docs/en-US/CHANGELOG.md)**.
 - Tests: **[docs/en-US/TEST_REPORT.md](./docs/en-US/TEST_REPORT.md)**; Chinese:
   **[docs/zh-CN/TEST_REPORT.md](./docs/zh-CN/TEST_REPORT.md)**.
